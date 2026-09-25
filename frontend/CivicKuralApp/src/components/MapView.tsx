@@ -28,7 +28,7 @@ export const MapView: React.FC<MapViewProps> = ({ issues, onSelectIssue }) => {
     const score = issue.priorityScore || (issue.priority === 'Critical' ? 85 : issue.priority === 'High' ? 65 : 40);
     if (score >= 70) return '#dc2626'; // Red Critical
     if (score >= 40) return '#d97706'; // Orange Medium
-    return '#0284c7'; // Blue Low
+    return 'var(--color-primary)'; // Blue Low
   };
 
   // Convert lat/lng to SVG map relative coordinates (0 - 100%)
@@ -42,19 +42,19 @@ export const MapView: React.FC<MapViewProps> = ({ issues, onSelectIssue }) => {
   };
 
   return (
-    <div style={{ backgroundColor: '#0f172a', borderRadius: '16px', border: '1px solid #334155', overflow: 'hidden', color: '#ffffff' }}>
+    <div style={{ backgroundColor: 'var(--color-slate-100)', borderRadius: '16px', border: '1px solid var(--color-slate-300)', overflow: 'hidden', color: 'var(--color-slate-900)' }}>
       {/* Map Control Bar */}
-      <div style={{ padding: '16px 20px', borderBottom: '1px solid #334155', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+      <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--color-slate-300)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <span style={{ fontSize: '20px' }}>🗺️</span>
           <div>
-            <h3 style={{ fontSize: '16px', fontWeight: '800', margin: 0, color: '#ffffff' }}>Interactive Municipal Heatmap</h3>
-            <span style={{ fontSize: '12px', color: '#94a3b8' }}>Leaflet Geospatial Heat Clusters & GPS Pins</span>
+            <h3 style={{ fontSize: '16px', fontWeight: '800', margin: 0, color: 'var(--color-slate-900)' }}>Interactive Municipal Heatmap</h3>
+            <span style={{ fontSize: '12px', color: 'var(--color-slate-600)' }}>Leaflet Geospatial Heat Clusters & GPS Pins</span>
           </div>
         </div>
 
         {/* Priority Filter Toggles */}
-        <div style={{ display: 'flex', gap: '6px', background: '#1e293b', padding: '4px', borderRadius: '8px' }}>
+        <div style={{ display: 'flex', gap: '6px', background: '#ffffff', padding: '4px', borderRadius: '8px' }}>
           {(['All', 'High', 'Medium', 'Resolved'] as const).map((p) => (
             <button
               key={p}
@@ -67,7 +67,7 @@ export const MapView: React.FC<MapViewProps> = ({ issues, onSelectIssue }) => {
                 fontSize: '12px',
                 fontWeight: '700',
                 cursor: 'pointer',
-                backgroundColor: filterPriority === p ? '#0284c7' : 'transparent',
+                backgroundColor: filterPriority === p ? 'var(--color-primary)' : 'transparent',
                 color: filterPriority === p ? '#ffffff' : '#94a3b8',
                 transition: 'all 0.2s ease',
               }}
@@ -79,7 +79,7 @@ export const MapView: React.FC<MapViewProps> = ({ issues, onSelectIssue }) => {
       </div>
 
       {/* Map Visual Canvas */}
-      <div style={{ position: 'relative', height: '420px', width: '100%', backgroundColor: '#0b1329', backgroundImage: 'radial-gradient(#1e293b 1px, transparent 1px)', backgroundSize: '24px 24px' }}>
+      <div style={{ position: 'relative', height: '420px', width: '100%', backgroundColor: 'var(--color-slate-50)', backgroundImage: 'radial-gradient(#1e293b 1px, transparent 1px)', backgroundSize: '24px 24px' }}>
         {/* Heat Map Overlay SVG */}
         <svg style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', pointerEvents: 'none' }}>
           <defs>
@@ -117,7 +117,7 @@ export const MapView: React.FC<MapViewProps> = ({ issues, onSelectIssue }) => {
         </svg>
 
         {/* Map Legend Banner */}
-        <div style={{ position: 'absolute', bottom: '14px', left: '16px', background: 'rgba(15, 23, 42, 0.85)', backdropFilter: 'blur(8px)', padding: '8px 14px', borderRadius: '8px', border: '1px solid #334155', display: 'flex', gap: '14px', fontSize: '11px', fontWeight: '700', zIndex: 5 }}>
+        <div style={{ position: 'absolute', bottom: '14px', left: '16px', background: 'rgba(15, 23, 42, 0.85)', backdropFilter: 'blur(8px)', padding: '8px 14px', borderRadius: '8px', border: '1px solid var(--color-slate-300)', display: 'flex', gap: '14px', fontSize: '11px', fontWeight: '700', zIndex: 5 }}>
           <span style={{ color: '#ef4444', display: 'flex', alignItems: 'center', gap: '4px' }}>● Critical Alert (&gt;70)</span>
           <span style={{ color: '#f59e0b', display: 'flex', alignItems: 'center', gap: '4px' }}>● Medium Priority</span>
           <span style={{ color: '#22c55e', display: 'flex', alignItems: 'center', gap: '4px' }}>● Resolved</span>
@@ -159,7 +159,7 @@ export const MapView: React.FC<MapViewProps> = ({ issues, onSelectIssue }) => {
                   justifyContent: 'center',
                   fontSize: isSelected ? '14px' : '11px',
                   fontWeight: '900',
-                  color: '#ffffff',
+                  color: 'var(--color-slate-900)',
                 }}
               >
                 {issue.status === 'Resolved' ? '✓' : issue.priorityScore || (issue.priority === 'Critical' ? '!' : '•')}
@@ -177,8 +177,8 @@ export const MapView: React.FC<MapViewProps> = ({ issues, onSelectIssue }) => {
               right: '20px',
               maxWidth: '320px',
               width: '100%',
-              backgroundColor: '#1e293b',
-              border: '1px solid #334155',
+              backgroundColor: '#ffffff',
+              border: '1px solid var(--color-slate-300)',
               borderRadius: '12px',
               padding: '16px',
               boxShadow: '0 12px 30px rgba(0,0,0,0.5)',
@@ -193,7 +193,7 @@ export const MapView: React.FC<MapViewProps> = ({ issues, onSelectIssue }) => {
                   padding: '2px 8px',
                   borderRadius: '10px',
                   backgroundColor: getMarkerColor(selectedIssue),
-                  color: '#ffffff',
+                  color: 'var(--color-slate-900)',
                   textTransform: 'uppercase',
                 }}
               >
@@ -202,21 +202,21 @@ export const MapView: React.FC<MapViewProps> = ({ issues, onSelectIssue }) => {
               <button
                 type="button"
                 onClick={() => setSelectedIssue(null)}
-                style={{ background: 'none', border: 'none', color: '#94a3b8', fontSize: '16px', cursor: 'pointer', padding: 0 }}
+                style={{ background: 'none', border: 'none', color: 'var(--color-slate-600)', fontSize: '16px', cursor: 'pointer', padding: 0 }}
               >
                 ✕
               </button>
             </div>
 
-            <h4 style={{ fontSize: '14px', fontWeight: '800', color: '#ffffff', margin: '0 0 6px 0', lineHeight: '1.4' }}>
+            <h4 style={{ fontSize: '14px', fontWeight: '800', color: 'var(--color-slate-900)', margin: '0 0 6px 0', lineHeight: '1.4' }}>
               {selectedIssue.title}
             </h4>
 
-            <p style={{ fontSize: '12px', color: '#cbd5e1', marginBottom: '8px', lineHeight: '1.4' }}>
+            <p style={{ fontSize: '12px', color: 'var(--color-slate-700)', marginBottom: '8px', lineHeight: '1.4' }}>
               📍 {selectedIssue.location.address || 'New Delhi Sector'}
             </p>
 
-            <div style={{ fontSize: '11px', color: '#94a3b8', display: 'flex', justifyContent: 'space-between', marginBottom: '12px' }}>
+            <div style={{ fontSize: '11px', color: 'var(--color-slate-600)', display: 'flex', justifyContent: 'space-between', marginBottom: '12px' }}>
               <span>Dept: {selectedIssue.tier2 || selectedIssue.assignedDepartment || 'Sanitation Board'}</span>
               <span>Trust: {((selectedIssue.trustScore || 0.95) * 100).toFixed(0)}%</span>
             </div>
@@ -228,8 +228,7 @@ export const MapView: React.FC<MapViewProps> = ({ issues, onSelectIssue }) => {
               }}
               style={{
                 width: '100%',
-                backgroundColor: '#0284c7',
-                color: '#ffffff',
+                backgroundColor: 'var(--color-primary)', color: '#ffffff',
                 border: 'none',
                 borderRadius: '6px',
                 padding: '8px',

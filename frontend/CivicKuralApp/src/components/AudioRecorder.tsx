@@ -2,9 +2,11 @@ import React, { useState, useRef, useEffect } from 'react';
 
 interface AudioRecorderProps {
   onAudioRecorded: (audioDataUrl: string | null) => void;
+  onTranscriptUpdate?: (text: string) => void;
+  onRecordingStart?: () => void;
 }
 
-export const AudioRecorder: React.FC<AudioRecorderProps> = ({ onAudioRecorded }) => {
+export const AudioRecorder: React.FC<AudioRecorderProps> = ({ onAudioRecorded, onTranscriptUpdate, onRecordingStart }) => {
   const [isRecording, setIsRecording] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
@@ -14,12 +16,39 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({ onAudioRecorded })
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<number | null>(null);
+  const recognitionRef = useRef<any>(null);
 
   useEffect(() => {
+    // Initialize Speech Recognition if supported
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      const recognition = new SpeechRecognition();
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.lang = 'en-US';
+
+      recognition.onresult = (event: any) => {
+        let transcript = '';
+        for (let i = 0; i < event.results.length; ++i) {
+          transcript += event.results[i][0].transcript;
+        }
+        if (onTranscriptUpdate) {
+          onTranscriptUpdate(transcript);
+        }
+      };
+      
+      recognition.onerror = (event: any) => {
+        console.warn('Speech recognition error', event.error);
+      };
+      
+      recognitionRef.current = recognition;
+    }
+
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
+      if (recognitionRef.current) recognitionRef.current.stop();
     };
-  }, []);
+  }, [onTranscriptUpdate]);
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -61,11 +90,20 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({ onAudioRecorded })
 
         // Stop all audio tracks
         stream.getTracks().forEach((track) => track.stop());
+        if (recognitionRef.current) {
+          try { recognitionRef.current.stop(); } catch (e) {}
+        }
       };
 
       mediaRecorder.start(100);
       setIsRecording(true);
       setIsPaused(false);
+      
+      if (onRecordingStart) onRecordingStart();
+
+      if (recognitionRef.current) {
+        try { recognitionRef.current.start(); } catch (e) {}
+      }
 
       timerRef.current = window.setInterval(() => {
         setRecordingTime((prev) => prev + 1);
@@ -81,6 +119,9 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({ onAudioRecorded })
       mediaRecorderRef.current.pause();
       setIsPaused(true);
       if (timerRef.current) clearInterval(timerRef.current);
+      if (recognitionRef.current) {
+        try { recognitionRef.current.stop(); } catch (e) {}
+      }
     }
   };
 
@@ -91,6 +132,9 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({ onAudioRecorded })
       timerRef.current = window.setInterval(() => {
         setRecordingTime((prev) => prev + 1);
       }, 1000);
+      if (recognitionRef.current) {
+        try { recognitionRef.current.start(); } catch (e) {}
+      }
     }
   };
 
@@ -100,6 +144,9 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({ onAudioRecorded })
       setIsRecording(false);
       setIsPaused(false);
       if (timerRef.current) clearInterval(timerRef.current);
+      if (recognitionRef.current) {
+        try { recognitionRef.current.stop(); } catch (e) {}
+      }
     }
   };
 
@@ -137,7 +184,7 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({ onAudioRecorded })
             onClick={startRecording}
             style={{
               backgroundColor: '#dc2626',
-              color: '#ffffff',
+              color: 'var(--color-slate-900)',
               border: 'none',
               borderRadius: '20px',
               padding: '8px 18px',
@@ -161,7 +208,7 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({ onAudioRecorded })
                 onClick={pauseRecording}
                 style={{
                   backgroundColor: '#d97706',
-                  color: '#ffffff',
+                  color: 'var(--color-slate-900)',
                   border: 'none',
                   borderRadius: '20px',
                   padding: '8px 16px',
@@ -177,8 +224,7 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({ onAudioRecorded })
                 type="button"
                 onClick={resumeRecording}
                 style={{
-                  backgroundColor: '#0284c7',
-                  color: '#ffffff',
+                  backgroundColor: 'var(--color-primary)', color: '#ffffff',
                   border: 'none',
                   borderRadius: '20px',
                   padding: '8px 16px',
@@ -196,7 +242,7 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({ onAudioRecorded })
               onClick={stopRecording}
               style={{
                 backgroundColor: '#16a34a',
-                color: '#ffffff',
+                color: 'var(--color-slate-900)',
                 border: 'none',
                 borderRadius: '20px',
                 padding: '8px 18px',

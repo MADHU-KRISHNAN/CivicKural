@@ -48,7 +48,7 @@ function calculateCosineSimilarity(vecA, vecB) {
 function determine3TierCategory(category, title = '', description = '') {
   const combined = `${category} ${title} ${description}`.toLowerCase();
 
-  if (category === 'Sanitary & Public Hygiene' || combined.includes('garbage') || combined.includes('sewage') || combined.includes('waste')) {
+  if (category === 'SANITATION_HYGIENE' || combined.includes('garbage') || combined.includes('sewage') || combined.includes('waste')) {
     return {
       tier1: 'Public Health & Sanitation',
       tier2: 'Sanitation Board',
@@ -56,7 +56,7 @@ function determine3TierCategory(category, title = '', description = '') {
     };
   }
 
-  if (category === 'Service Delivery Deficiencies' || combined.includes('water') || combined.includes('light') || combined.includes('power')) {
+  if (category === 'SERVICE_DELIVERY' || combined.includes('water') || combined.includes('light') || combined.includes('power')) {
     return {
       tier1: 'Infrastructure & Utilities',
       tier2: combined.includes('water') ? 'Jal Board & Utility Services' : 'Electrical & Lighting Cell',
@@ -64,7 +64,7 @@ function determine3TierCategory(category, title = '', description = '') {
     };
   }
 
-  if (category === 'Administrative Delays and Maladministration' || combined.includes('certificate') || combined.includes('delay')) {
+  if (category === 'ADMINISTRATIVE' || combined.includes('certificate') || combined.includes('delay')) {
     return {
       tier1: 'Governance & Administration',
       tier2: 'Public Relations & Grievance Cell',
@@ -72,11 +72,19 @@ function determine3TierCategory(category, title = '', description = '') {
     };
   }
 
-  if (category === 'Abuse of Power or Corruption' || combined.includes('bribe') || combined.includes('extortion')) {
+  if (category === 'CORRUPTION_ABUSE' || combined.includes('bribe') || combined.includes('extortion')) {
     return {
       tier1: 'Governance & Transparency',
       tier2: 'Vigilance & Anti-Corruption Bureau',
       tier3: 'Bribery & Abuse of Authority',
+    };
+  }
+
+  if (category === 'INFRASTRUCTURE_SAFETY') {
+    return {
+      tier1: 'Infrastructure & Civic Policy',
+      tier2: 'Public Works Dept (PWD)',
+      tier3: 'Infrastructure & Safety Hazards',
     };
   }
 
@@ -121,7 +129,7 @@ function calculatePriorityScore({ title = '', description = '', category = '', u
     nlpSeverity = Math.min(80, 50 + matchedHigh * 10);
   }
 
-  if (category === 'Abuse of Power or Corruption') {
+  if (category === 'CORRUPTION_ABUSE') {
     nlpSeverity = Math.max(nlpSeverity, 85);
   }
 

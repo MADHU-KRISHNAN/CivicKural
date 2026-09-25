@@ -1,0 +1,13 @@
+source_dataset,source_service_request_type,primary_category,mapping_reason,confidence,notes
+311-service-requests-abandoned-vehicles.csv,Abandoned Vehicle Complaint,INFRASTRUCTURE_SAFETY,Physical hazard / public space issue,HIGH,
+311-service-requests-alley-lights-out.csv,Alley Light Out,SERVICE_DELIVERY,Interruption of essential civic service (lighting),HIGH,
+311-service-requests-garbage-carts.csv,Garbage Cart Black Maintenance/Replacement,SANITATION_HYGIENE,Waste management and sanitation,HIGH,
+311-service-requests-graffiti-removal.csv,Graffiti Removal,INFRASTRUCTURE_SAFETY,Physical public-environment damage,HIGH,
+311-service-requests-pot-holes-reported.csv,Pothole in Street,INFRASTRUCTURE_SAFETY,Physical road infrastructure hazard,HIGH,
+311-service-requests-rodent-baiting.csv,Rodent Baiting/Rat Complaint,SANITATION_HYGIENE,Pest control and hygiene issue,HIGH,
+311-service-requests-sanitation-code-complaints.csv,Sanitation Code Violation,SANITATION_HYGIENE,Sanitation violation,HIGH,
+311-service-requests-street-lights-all-out.csv,Street Lights - All/Out,SERVICE_DELIVERY,Massive lighting service outage,HIGH,
+311-service-requests-street-lights-one-out.csv,Street Light Out,SERVICE_DELIVERY,Single lighting service outage,HIGH,
+311-service-requests-tree-debris.csv,Tree Debris,INFRASTRUCTURE_SAFETY,Physical hazard blocking paths,HIGH,
+311-service-requests-tree-trims.csv,Tree Trim,INFRASTRUCTURE_SAFETY,Physical safety concern from overgrown trees,HIGH,
+311-service-requests-vacant-and-abandoned-buildings-reported.csv,Vacant/Abandoned Building,INFRASTRUCTURE_SAFETY,Dangerous structure / physical hazard,HIGH,

@@ -1,12 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import apiService, { User, UserRole } from '../../services/api';
 
 export const AdminUsersPage: React.FC = () => {
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-  const [roleFilter, setRoleFilter] = useState<string>('All');
-  const [activeTab, setActiveTab] = useState<'users' | 'roles'>('users');
+  const [activeTab, setActiveTab] = useState<'citizens' | 'hierarchy'>('citizens');
 
   useEffect(() => {
     loadUsers();
@@ -24,124 +23,250 @@ export const AdminUsersPage: React.FC = () => {
   const handleToggleRole = (userId: string, currentRole: UserRole) => {
     const nextRole: UserRole = currentRole === 'citizen' ? 'staff' : currentRole === 'staff' ? 'admin' : 'citizen';
     setUsers((prev) =>
-      prev.map((u) => (u.id === userId ? { ...u, role: nextRole, userType: nextRole } : u))
+      prev.map((u) => (u.id === userId || u._id === userId ? { ...u, role: nextRole, userType: nextRole } : u))
     );
   };
 
-  const filteredUsers = users.filter((u) => {
-    const role = u.role || u.userType || 'citizen';
-    const matchesSearch = (u.name + ' ' + u.email + ' ' + (u.department || '')).toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesRole = roleFilter === 'All' || role === roleFilter;
-    return matchesSearch && matchesRole;
-  });
+  const filteredUsers = useMemo(() => {
+    return users.filter((u) => {
+      const matchesSearch = (u.name + ' ' + u.email + ' ' + (u.department || '')).toLowerCase().includes(searchTerm.toLowerCase());
+      return matchesSearch;
+    });
+  }, [users, searchTerm]);
+
+  const citizens = filteredUsers.filter(u => (u.role || u.userType) === 'citizen' || (!u.role && !u.userType));
+  const staffAndAdmins = filteredUsers.filter(u => (u.role || u.userType) === 'staff' || (u.role || u.userType) === 'admin');
+
+  // Hierarchy Logic
+  // Group by supervisorId
+  const staffBySupervisor = useMemo(() => {
+    const map = new Map<string, User[]>();
+    const rootStaff: User[] = [];
+
+    staffAndAdmins.forEach(user => {
+      const uRole = user.role || user.userType;
+      // If user has no supervisor, or is an admin, they are at the root
+      if (!user.supervisorId || uRole === 'admin') {
+        rootStaff.push(user);
+      } else {
+        const supId = typeof user.supervisorId === 'object' ? String((user.supervisorId as any)._id || user.supervisorId) : String(user.supervisorId);
+        if (!map.has(supId)) {
+          map.set(supId, []);
+        }
+        map.get(supId)!.push(user);
+      }
+    });
+
+    return { rootStaff, map };
+  }, [staffAndAdmins]);
+
+  const renderStaffCard = (staff: User, depth: number = 0) => {
+    const role = staff.role || staff.userType || 'staff';
+    const isRoot = depth === 0;
+    const subordinates = staffBySupervisor.map.get(staff.id || staff._id || '') || [];
+
+    return (
+      <div key={staff.id || staff._id} style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: isRoot ? '24px' : '12px' }}>
+        <div 
+          style={{ 
+            display: 'flex', 
+            alignItems: 'center', 
+            justifyContent: 'space-between',
+            padding: isRoot ? '16px 20px' : '12px 16px',
+            backgroundColor: isRoot ? '#ffffff' : 'var(--color-slate-50)',
+            borderRadius: '12px',
+            border: isRoot ? '1px solid var(--color-slate-300)' : '1px solid var(--color-slate-200)',
+            marginLeft: `${depth * 40}px`,
+            position: 'relative',
+            boxShadow: isRoot ? '0 2px 4px rgba(0,0,0,0.02)' : 'none'
+          }}
+        >
+          {/* Visual connector line for nested items */}
+          {depth > 0 && (
+            <div style={{ position: 'absolute', left: '-20px', top: '50%', width: '20px', height: '2px', backgroundColor: 'var(--color-slate-300)' }} />
+          )}
+          {depth > 0 && (
+            <div style={{ position: 'absolute', left: '-20px', bottom: '50%', width: '2px', height: '150%', backgroundColor: 'var(--color-slate-300)' }} />
+          )}
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+            <div style={{
+              width: isRoot ? '48px' : '36px',
+              height: isRoot ? '48px' : '36px',
+              borderRadius: '50%',
+              backgroundColor: role === 'admin' ? '#f3e8ff' : '#e0f2fe',
+              color: role === 'admin' ? '#7e22ce' : '#0369a1',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontWeight: '700',
+              fontSize: isRoot ? '20px' : '14px'
+            }}>
+              {(staff.name || 'U').charAt(0).toUpperCase()}
+            </div>
+            
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span style={{ fontWeight: '700', color: 'var(--color-slate-900)', fontSize: isRoot ? '16px' : '14px' }}>{staff.name || 'Unknown User'}</span>
+                <span style={{ 
+                  padding: '2px 8px', 
+                  borderRadius: '10px', 
+                  fontSize: '10px', 
+                  fontWeight: '800', 
+                  backgroundColor: role === 'admin' ? '#581c87' : staff.staffTier === 2 ? '#075985' : '#1e293b', 
+                  color: role === 'admin' ? '#e9d5ff' : staff.staffTier === 2 ? '#7dd3fc' : '#cbd5e1',
+                  textTransform: 'uppercase'
+                }}>
+                  {role === 'admin' ? 'Administrator' : staff.staffTier === 2 ? 'Supervisor' : 'Field Staff'}
+                </span>
+              </div>
+              <div style={{ fontSize: '12px', color: 'var(--color-slate-600)', marginTop: '4px' }}>
+                {staff.email} • {staff.department || 'General Administration'} {staff.phone ? `• ${staff.phone}` : ''}
+              </div>
+            </div>
+          </div>
+          
+          <button
+            type="button"
+            onClick={() => handleToggleRole(staff.id || staff._id || '', role as UserRole)}
+            style={{
+              backgroundColor: 'transparent',
+              color: 'var(--color-primary)',
+              border: '1px solid var(--color-primary)',
+              borderRadius: '6px',
+              padding: '6px 12px',
+              fontSize: '12px',
+              fontWeight: '600',
+              cursor: 'pointer',
+              transition: 'all 0.2s'
+            }}
+          >
+            Switch Role
+          </button>
+        </div>
+
+        {/* Recursively render subordinates */}
+        {subordinates.length > 0 && (
+          <div style={{ display: 'flex', flexDirection: 'column', position: 'relative' }}>
+            {subordinates.map(sub => renderStaffCard(sub, depth + 1))}
+          </div>
+        )}
+      </div>
+    );
+  };
 
   return (
-    <div style={{ backgroundColor: '#0b1329', minHeight: '100vh', padding: '30px 24px', width: '100%', boxSizing: 'border-box', color: '#ffffff' }}>
+    <div style={{ backgroundColor: 'var(--color-slate-50)', minHeight: '100vh', padding: '30px 24px', width: '100%', boxSizing: 'border-box', color: 'var(--color-slate-900)' }}>
       <div style={{ marginBottom: '25px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
-          <span style={{ backgroundColor: '#9333ea', color: '#ffffff', fontSize: '11px', fontWeight: '900', padding: '4px 10px', borderRadius: '12px', letterSpacing: '1px' }}>
+          <span style={{ backgroundColor: 'var(--color-primary)', color: '#ffffff', fontSize: '11px', fontWeight: '900', padding: '4px 10px', borderRadius: '12px', letterSpacing: '1px' }}>
             USER &amp; OFFICER MANAGEMENT
           </span>
-          <span style={{ fontSize: '13px', color: '#94a3b8' }}>Municipal Access Control &amp; Roster</span>
+          <span style={{ fontSize: '13px', color: 'var(--color-slate-600)' }}>Municipal Access Control &amp; Roster</span>
         </div>
-        <h1 style={{ fontSize: '30px', fontWeight: '900', color: '#ffffff' }}>
+        <h1 style={{ fontSize: '30px', fontWeight: '900', color: 'var(--color-slate-900)' }}>
           Municipal Staff &amp; Citizen Roster 👥
         </h1>
-        <p style={{ color: '#94a3b8', fontSize: '15px' }}>
+        <p style={{ color: 'var(--color-slate-600)', fontSize: '15px' }}>
           Live directory of citizens, field officers, and department administrators
         </p>
       </div>
 
+      {/* Tabs */}
+      <div style={{ display: 'flex', gap: '16px', marginBottom: '24px', borderBottom: '2px solid var(--color-slate-200)' }}>
+        <button
+          onClick={() => setActiveTab('citizens')}
+          style={{
+            background: 'none',
+            border: 'none',
+            padding: '12px 24px',
+            fontSize: '15px',
+            fontWeight: '700',
+            color: activeTab === 'citizens' ? 'var(--color-primary)' : 'var(--color-slate-500)',
+            borderBottom: activeTab === 'citizens' ? '3px solid var(--color-primary)' : '3px solid transparent',
+            marginBottom: '-2px',
+            cursor: 'pointer',
+            transition: 'all 0.2s'
+          }}
+        >
+          Citizens ({citizens.length})
+        </button>
+        <button
+          onClick={() => setActiveTab('hierarchy')}
+          style={{
+            background: 'none',
+            border: 'none',
+            padding: '12px 24px',
+            fontSize: '15px',
+            fontWeight: '700',
+            color: activeTab === 'hierarchy' ? 'var(--color-primary)' : 'var(--color-slate-500)',
+            borderBottom: activeTab === 'hierarchy' ? '3px solid var(--color-primary)' : '3px solid transparent',
+            marginBottom: '-2px',
+            cursor: 'pointer',
+            transition: 'all 0.2s'
+          }}
+        >
+          Municipal Hierarchy ({staffAndAdmins.length})
+        </button>
+      </div>
+
       {/* Filter Toolbar */}
-      <div style={{ backgroundColor: '#1e293b', borderRadius: '14px', border: '1px solid #334155', padding: '18px', marginBottom: '25px' }}>
+      <div style={{ backgroundColor: '#ffffff', borderRadius: '14px', border: '1px solid var(--color-slate-300)', padding: '18px', marginBottom: '25px' }}>
         <div style={{ display: 'flex', gap: '15px', flexWrap: 'wrap', alignItems: 'center' }}>
-          <div style={{ flex: '1 1 300px', display: 'flex', alignItems: 'center', backgroundColor: '#0f172a', border: '1px solid #334155', borderRadius: '8px', padding: '0 14px' }}>
-            <span style={{ marginRight: '10px', color: '#94a3b8' }}>🔍</span>
+          <div style={{ flex: '1 1 300px', display: 'flex', alignItems: 'center', backgroundColor: 'var(--color-slate-100)', border: '1px solid var(--color-slate-300)', borderRadius: '8px', padding: '0 14px' }}>
+            <span style={{ marginRight: '10px', color: 'var(--color-slate-600)' }}>🔍</span>
             <input
               type="text"
               placeholder="Search user name, email, or department..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              style={{ border: 'none', background: 'transparent', outline: 'none', width: '100%', padding: '12px 0', fontSize: '14px', color: '#ffffff' }}
+              style={{ border: 'none', background: 'transparent', outline: 'none', width: '100%', padding: '12px 0', fontSize: '14px', color: 'var(--color-slate-900)' }}
             />
           </div>
-
-          <select
-            value={roleFilter}
-            onChange={(e) => setRoleFilter(e.target.value)}
-            style={{ padding: '12px 14px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: '#ffffff', fontSize: '14px', outline: 'none', fontWeight: '600' }}
-          >
-            <option value="All">All User Roles</option>
-            <option value="citizen">Citizen Accounts</option>
-            <option value="staff">Municipal Staff</option>
-            <option value="admin">Administrators</option>
-          </select>
         </div>
       </div>
 
-      {/* Roster Table */}
+      {/* Content Area */}
       {loading ? (
         <div style={{ padding: '50px', textAlign: 'center' }}>
-          <span className="spinner" style={{ borderColor: 'rgba(56, 189, 248, 0.2)', borderTopColor: '#38bdf8' }} />
+          <span className="spinner" style={{ borderColor: 'rgba(56, 189, 248, 0.2)', borderTopColor: 'var(--color-primary)' }} />
         </div>
-      ) : (
-        <div style={{ backgroundColor: '#1e293b', borderRadius: '16px', border: '1px solid #334155', overflowX: 'auto' }}>
+      ) : activeTab === 'citizens' ? (
+        // Citizen Roster Table
+        <div style={{ backgroundColor: '#ffffff', borderRadius: '16px', border: '1px solid var(--color-slate-300)', overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
             <thead>
-              <tr style={{ backgroundColor: '#0f172a', borderBottom: '1px solid #334155', color: '#94a3b8', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+              <tr style={{ backgroundColor: 'var(--color-slate-100)', borderBottom: '1px solid var(--color-slate-300)', color: 'var(--color-slate-600)', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                 <th style={{ padding: '16px 20px' }}>User &amp; Email</th>
-                <th style={{ padding: '16px 20px' }}>Account Role</th>
-                <th style={{ padding: '16px 20px' }}>Assigned Department</th>
                 <th style={{ padding: '16px 20px' }}>Contact Phone</th>
                 <th style={{ padding: '16px 20px' }}>Registration Date</th>
                 <th style={{ padding: '16px 20px' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
-              {filteredUsers.map((u) => {
-                const role = u.role || u.userType || 'citizen';
-                return (
-                  <tr key={u.id} style={{ borderBottom: '1px solid #334155' }}>
+              {citizens.length === 0 ? (
+                <tr>
+                  <td colSpan={4} style={{ padding: '32px', textAlign: 'center', color: 'var(--color-slate-500)' }}>No citizens found.</td>
+                </tr>
+              ) : (
+                citizens.map((u) => (
+                  <tr key={u.id || u._id} style={{ borderBottom: '1px solid var(--color-slate-300)' }}>
                     <td style={{ padding: '16px 20px' }}>
-                      <div style={{ fontWeight: '700', color: '#ffffff' }}>{u.name}</div>
-                      <div style={{ fontSize: '12px', color: '#94a3b8' }}>{u.email}</div>
+                      <div style={{ fontWeight: '700', color: 'var(--color-slate-900)' }}>{u.name}</div>
+                      <div style={{ fontSize: '12px', color: 'var(--color-slate-600)' }}>{u.email}</div>
                     </td>
-
-                    <td style={{ padding: '16px 20px' }}>
-                      <span
-                        style={{
-                          padding: '4px 12px',
-                          borderRadius: '12px',
-                          fontSize: '11px',
-                          fontWeight: '800',
-                          backgroundColor: role === 'admin' ? '#581c87' : role === 'staff' ? '#075985' : '#14532d',
-                          color: role === 'admin' ? '#e9d5ff' : role === 'staff' ? '#7dd3fc' : '#86efac',
-                          border: `1px solid ${role === 'admin' ? '#7e22ce' : role === 'staff' ? '#0284c7' : '#15803d'}`,
-                          textTransform: 'uppercase',
-                        }}
-                      >
-                        {role}
-                      </span>
-                    </td>
-
-                    <td style={{ padding: '16px 20px', fontSize: '13px', fontWeight: '600', color: '#cbd5e1' }}>
-                      {u.department || 'General Public'}
-                    </td>
-
-                    <td style={{ padding: '16px 20px', fontSize: '13px', color: '#94a3b8' }}>{u.phone || 'N/A'}</td>
-
-                    <td style={{ padding: '16px 20px', fontSize: '13px', color: '#94a3b8' }}>
+                    <td style={{ padding: '16px 20px', fontSize: '13px', color: 'var(--color-slate-600)' }}>{u.phone || 'N/A'}</td>
+                    <td style={{ padding: '16px 20px', fontSize: '13px', color: 'var(--color-slate-600)' }}>
                       {new Date(u.createdAt).toLocaleDateString()}
                     </td>
-
                     <td style={{ padding: '16px 20px' }}>
                       <button
                         type="button"
-                        onClick={() => handleToggleRole(u.id, role)}
+                        onClick={() => handleToggleRole(u.id || u._id || '', 'citizen')}
                         style={{
-                          backgroundColor: '#0f172a',
-                          color: '#38bdf8',
-                          border: '1px solid #334155',
+                          backgroundColor: 'var(--color-slate-100)',
+                          color: 'var(--color-primary)',
+                          border: '1px solid var(--color-slate-300)',
                           borderRadius: '6px',
                           padding: '6px 12px',
                           fontSize: '12px',
@@ -149,14 +274,25 @@ export const AdminUsersPage: React.FC = () => {
                           cursor: 'pointer',
                         }}
                       >
-                        ⚡ Switch Role
+                        ⚡ Make Staff
                       </button>
                     </td>
                   </tr>
-                );
-              })}
+                ))
+              )}
             </tbody>
           </table>
+        </div>
+      ) : (
+        // Municipal Hierarchy View
+        <div style={{ padding: '16px 0', overflowX: 'auto' }}>
+          {staffBySupervisor.rootStaff.length === 0 ? (
+            <div style={{ padding: '32px', textAlign: 'center', color: 'var(--color-slate-500)', backgroundColor: '#fff', borderRadius: '12px', border: '1px solid var(--color-slate-300)' }}>
+              No staff members or hierarchy found.
+            </div>
+          ) : (
+            staffBySupervisor.rootStaff.map(rootStaff => renderStaffCard(rootStaff, 0))
+          )}
         </div>
       )}
     </div>

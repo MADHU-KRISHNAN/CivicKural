@@ -21,6 +21,11 @@ export const CommunityIssuesPage: React.FC = () => {
   useEffect(() => {
     apiService.getCurrentUser().then(u => {
       if (u) {
+        const role = u.role || u.userType;
+        if (role === 'staff') {
+          navigate('/staff', { replace: true });
+          return;
+        }
         setCurrentUserId(u.id);
         if (u.feedRadiusKm) {
           setFeedRadius(u.feedRadiusKm);
@@ -32,26 +37,56 @@ export const CommunityIssuesPage: React.FC = () => {
 
   const loadIssues = async (userId?: string) => {
     setLoading(true);
-    let res;
     if (activeTab === 'nearby_feed') {
-      res = await apiService.getNearbyIssues();
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          async (pos) => {
+            const res = await apiService.getNearbyIssues(pos.coords.latitude, pos.coords.longitude);
+            if (res.success && res.data) {
+              setIssues(res.data);
+            } else {
+              setIssues([]);
+            }
+            setLoading(false);
+          },
+          async (err) => {
+            console.warn('Geolocation denied or failed, using default location (New Delhi)');
+            const res = await apiService.getNearbyIssues(28.6139, 77.2090);
+            if (res.success && res.data) {
+              setIssues(res.data);
+            } else {
+              setIssues([]);
+            }
+            setLoading(false);
+          },
+          { timeout: 5000 }
+        );
+        return;
+      } else {
+        const res = await apiService.getNearbyIssues(28.6139, 77.2090);
+        if (res.success && res.data) {
+          setIssues(res.data);
+        } else {
+          setIssues([]);
+        }
+        setLoading(false);
+      }
     } else {
-      res = await apiService.getIssues(userId || currentUserId || undefined, 'citizen');
+      const res = await apiService.getIssues(userId || currentUserId || undefined, 'citizen');
+      if (res.success && res.data) {
+        setIssues(res.data);
+      } else {
+        setIssues([]);
+      }
+      setLoading(false);
     }
-    
-    if (res.success && res.data) {
-      setIssues(res.data);
-    } else {
-      setIssues([]);
-    }
-    setLoading(false);
   };
 
   const handleUpvote = async (e: React.MouseEvent, issueId: string) => {
     e.stopPropagation();
     const res = await apiService.upvoteIssue(issueId);
     if (res.success && res.data) {
-      setIssues(prev => prev.map(i => i.id === issueId ? res.data! : i));
+      setIssues(prev => prev.map(i => i.id === issueId ? { ...i, ...res.data! } : i));
     }
   };
 
@@ -74,11 +109,12 @@ export const CommunityIssuesPage: React.FC = () => {
 
   const categoriesList: (IssueCategory | 'All')[] = [
     'All',
-    'Sanitary & Public Hygiene',
-    'Service Delivery Deficiencies',
-    'Administrative Delays and Maladministration',
-    'Abuse of Power or Corruption',
-    'Systemic and Policy Issues',
+    'SANITATION_HYGIENE',
+    'SERVICE_DELIVERY',
+    'INFRASTRUCTURE_SAFETY',
+    'ADMINISTRATIVE',
+    'CORRUPTION_ABUSE',
+    'POLICY_SYSTEMIC',
   ];
 
   return (
@@ -103,8 +139,8 @@ export const CommunityIssuesPage: React.FC = () => {
             padding: '10px 20px',
             background: 'none',
             border: 'none',
-            borderBottom: activeTab === 'nearby_feed' ? '2px solid #0284c7' : '2px solid transparent',
-            color: activeTab === 'nearby_feed' ? '#0284c7' : '#64748b',
+            borderBottom: activeTab === 'nearby_feed' ? '2px solid var(--color-primary)' : '2px solid transparent',
+            color: activeTab === 'nearby_feed' ? 'var(--color-primary)' : '#64748b',
             fontWeight: 700,
             fontSize: '16px',
             cursor: 'pointer',
@@ -119,8 +155,8 @@ export const CommunityIssuesPage: React.FC = () => {
             padding: '10px 20px',
             background: 'none',
             border: 'none',
-            borderBottom: activeTab === 'my_grievances' ? '2px solid #0284c7' : '2px solid transparent',
-            color: activeTab === 'my_grievances' ? '#0284c7' : '#64748b',
+            borderBottom: activeTab === 'my_grievances' ? '2px solid var(--color-primary)' : '2px solid transparent',
+            color: activeTab === 'my_grievances' ? 'var(--color-primary)' : '#64748b',
             fontWeight: 700,
             fontSize: '16px',
             cursor: 'pointer',

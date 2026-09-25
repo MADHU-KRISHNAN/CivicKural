@@ -85,23 +85,27 @@ export const LandingPage: React.FC = () => {
         <div className="grid-cards">
           {[
             {
-              cat: 'Sanitary & Public Hygiene' as const,
+              cat: 'SANITATION_HYGIENE' as const,
               desc: 'Garbage dump collection, sewage overflow, public toilet maintenance, street sweeping.',
             },
             {
-              cat: 'Service Delivery Deficiencies' as const,
+              cat: 'SERVICE_DELIVERY' as const,
               desc: 'Water supply disruptions, streetlight outages, public transit issues, power fluctuations.',
             },
             {
-              cat: 'Administrative Delays and Maladministration' as const,
+              cat: 'INFRASTRUCTURE_SAFETY' as const,
+              desc: 'Potholes, broken sidewalks, open manholes, damaged bridges, abandoned vehicles.',
+            },
+            {
+              cat: 'ADMINISTRATIVE' as const,
               desc: 'Certificate issuance delays, pending NOCs, procedural stalls, unresponsive municipal desks.',
             },
             {
-              cat: 'Abuse of Power or Corruption' as const,
+              cat: 'CORRUPTION_ABUSE' as const,
               desc: 'Bribe demands, extortion, misuse of authority, unauthorized commercial verifications.',
             },
             {
-              cat: 'Systemic and Policy Issues' as const,
+              cat: 'POLICY_SYSTEMIC' as const,
               desc: 'Lack of accessibility ramps, urban planning flaws, policy loopholes, civic hazards.',
             },
           ].map((item, idx) => (
@@ -122,17 +126,58 @@ export const LandingPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Citizen Call to Action */}
-      <section style={{ background: 'var(--color-slate-900)', color: 'white', padding: '4rem 2rem', textAlign: 'center', marginTop: 'auto' }}>
-        <h2 style={{ fontSize: '2rem', fontWeight: 800, marginBottom: '1rem' }}>
-          Ready to Make Your Community Better?
-        </h2>
-        <p style={{ color: 'var(--color-slate-300)', fontSize: '1.125rem', maxWidth: '700px', margin: '0 auto 2rem auto' }}>
-          Submit your civic issue in under 30 seconds with automatic GPS tagging and live resolution updates.
-        </p>
-        <Link to="/report" className="btn-primary" style={{ fontSize: '1.125rem', padding: '1rem 2rem' }}>
-          File a Grievance Now
-        </Link>
+      {/* Portal Access Section */}
+      <section style={{ background: 'var(--color-slate-100)', padding: '4rem 2rem', marginTop: 'auto', borderTop: '1px solid var(--color-slate-200)' }}>
+        <div className="page-wrapper" style={{ padding: 0 }}>
+          <div className="section-header text-center mb-4">
+            <h2 className="section-title" style={{ color: 'var(--color-slate-900)' }}>
+              Select Your Portal
+            </h2>
+            <p className="section-subtitle">
+              Secure access points for citizens, municipal staff, and city administrators
+            </p>
+          </div>
+          
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '24px', maxWidth: '1000px', margin: '0 auto' }}>
+            
+            {/* Citizen Portal */}
+            <div style={{ background: '#ffffff', padding: '32px', borderRadius: '16px', boxShadow: 'var(--shadow-md)', border: '1px solid var(--color-slate-200)', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
+              <div style={{ fontSize: '3rem', marginBottom: '16px' }}>👤</div>
+              <h3 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '8px', color: 'var(--color-slate-900)' }}>Citizen Portal</h3>
+              <p style={{ color: 'var(--color-slate-600)', fontSize: '0.9rem', marginBottom: '24px', flex: 1 }}>
+                Report community issues, upload proof, and track resolution progress in real-time.
+              </p>
+              <Link to="/dashboard" className="btn-primary" style={{ width: '100%', justifyContent: 'center' }}>
+                Enter Citizen Portal
+              </Link>
+            </div>
+
+            {/* Staff Portal */}
+            <div style={{ background: '#ffffff', padding: '32px', borderRadius: '16px', boxShadow: 'var(--shadow-md)', border: '1px solid var(--color-slate-200)', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
+              <div style={{ fontSize: '3rem', marginBottom: '16px' }}>👷</div>
+              <h3 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '8px', color: 'var(--color-slate-900)' }}>Staff Portal</h3>
+              <p style={{ color: 'var(--color-slate-600)', fontSize: '0.9rem', marginBottom: '24px', flex: 1 }}>
+                View assigned ward tickets, upload work proof, and update resolution status.
+              </p>
+              <Link to="/staff" className="btn-primary" style={{ width: '100%', justifyContent: 'center' }}>
+                Enter Staff Portal
+              </Link>
+            </div>
+
+            {/* Admin Portal */}
+            <div style={{ background: '#ffffff', padding: '32px', borderRadius: '16px', boxShadow: 'var(--shadow-md)', border: '1px solid var(--color-slate-200)', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
+              <div style={{ fontSize: '3rem', marginBottom: '16px' }}>🛡️</div>
+              <h3 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '8px', color: 'var(--color-slate-900)' }}>Admin Portal</h3>
+              <p style={{ color: 'var(--color-slate-600)', fontSize: '0.9rem', marginBottom: '24px', flex: 1 }}>
+                City-wide dispatch, user management, SLA analytics, and proof arbitration.
+              </p>
+              <Link to="/admin" className="btn-primary" style={{ width: '100%', justifyContent: 'center' }}>
+                Enter Admin Portal
+              </Link>
+            </div>
+
+          </div>
+        </div>
       </section>
     </div>
   );

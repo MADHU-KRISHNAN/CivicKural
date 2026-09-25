@@ -106,13 +106,13 @@ export const ProfilePage: React.FC = () => {
 
       {/* User Card */}
       <div className="glass-card" style={{ marginBottom: '25px', display: 'flex', alignItems: 'center', gap: '20px', flexWrap: 'wrap' }}>
-        <div style={{ width: '70px', height: '70px', borderRadius: '50%', background: 'linear-gradient(135deg, #0284c7, #2563eb)', color: '#fff', fontSize: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '800' }}>
+        <div style={{ width: '70px', height: '70px', borderRadius: '50%', background: 'linear-gradient(135deg, var(--color-primary), #2563eb)', color: '#fff', fontSize: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '800' }}>
           {user?.name ? user.name[0].toUpperCase() : 'C'}
         </div>
         <div style={{ flex: 1 }}>
           <h2 style={{ fontSize: '22px', fontWeight: '800', color: '#0f172a' }}>{user?.name || 'Citizen User'}</h2>
           <p style={{ color: '#64748b', fontSize: '14px' }}>{user?.email}</p>
-          <span style={{ display: 'inline-block', marginTop: '6px', background: '#e0f2fe', color: '#0284c7', padding: '2px 10px', borderRadius: '12px', fontSize: '12px', fontWeight: '700' }}>
+          <span style={{ display: 'inline-block', marginTop: '6px', background: '#e0f2fe', color: 'var(--color-primary)', padding: '2px 10px', borderRadius: '12px', fontSize: '12px', fontWeight: '700' }}>
             Role: {user?.userType ? user.userType.toUpperCase() : 'CITIZEN'}
           </span>
         </div>
@@ -147,7 +147,7 @@ export const ProfilePage: React.FC = () => {
               <button onClick={handleDetectLocation} style={{ padding: '10px 15px', background: '#e2e8f0', color: '#0f172a', border: 'none', borderRadius: '8px', fontWeight: '600', cursor: 'pointer' }}>
                 📍 Detect My Location via GPS
               </button>
-              <span style={{ fontSize: '14px', color: '#0284c7', fontWeight: '500' }}>{locationStatus}</span>
+              <span style={{ fontSize: '14px', color: 'var(--color-primary)', fontWeight: '500' }}>{locationStatus}</span>
             </div>
 
             {coords && (
@@ -166,11 +166,11 @@ export const ProfilePage: React.FC = () => {
                 max="10" 
                 value={feedRadius} 
                 onChange={e => setFeedRadius(parseInt(e.target.value))} 
-                style={{ width: '100%', accentColor: '#0284c7' }}
+                style={{ width: '100%', accentColor: 'var(--color-primary)' }}
               />
             </div>
 
-            <button onClick={handleSaveLocation} style={{ padding: '12px 20px', background: '#0284c7', color: 'white', border: 'none', borderRadius: '8px', fontWeight: '700', cursor: 'pointer', marginTop: '10px' }}>
+            <button onClick={handleSaveLocation} style={{ padding: '12px 20px', background: 'var(--color-primary)', color: 'white', border: 'none', borderRadius: '8px', fontWeight: '700', cursor: 'pointer', marginTop: '10px' }}>
               Save Location Preferences
             </button>
           </div>
@@ -184,7 +184,7 @@ export const ProfilePage: React.FC = () => {
         </h3>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '15px' }}>
           <div style={{ padding: '16px', background: '#f8fafc', borderRadius: '12px', border: '1px solid #e2e8f0', textAlign: 'center' }}>
-            <span style={{ fontSize: '32px', fontWeight: '900', color: '#0284c7' }}>{metricCount}</span>
+            <span style={{ fontSize: '32px', fontWeight: '900', color: 'var(--color-primary)' }}>{metricCount}</span>
             <h4 style={{ fontSize: '15px', fontWeight: '700', color: '#0f172a', marginTop: '6px' }}>{metricLabel}</h4>
             <p style={{ fontSize: '12px', color: '#64748b' }}>{metricDesc}</p>
           </div>
@@ -212,7 +212,7 @@ export const ProfilePage: React.FC = () => {
               type="checkbox"
               checked={notificationsEnabled}
               onChange={(e) => setNotificationsEnabled(e.target.checked)}
-              style={{ width: '20px', height: '20px', accentColor: '#0284c7' }}
+              style={{ width: '20px', height: '20px', accentColor: 'var(--color-primary)' }}
             />
           </label>
 
@@ -225,7 +225,7 @@ export const ProfilePage: React.FC = () => {
               type="checkbox"
               checked={emailAlerts}
               onChange={(e) => setEmailAlerts(e.target.checked)}
-              style={{ width: '20px', height: '20px', accentColor: '#0284c7' }}
+              style={{ width: '20px', height: '20px', accentColor: 'var(--color-primary)' }}
             />
           </label>
         </div>

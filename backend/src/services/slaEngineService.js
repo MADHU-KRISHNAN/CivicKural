@@ -1,5 +1,8 @@
 const fs = require('fs');
 const path = require('path');
+const { execFileSync } = require('child_process');
+
+// ... (top of file remains the same, wait, I need to make sure I don't break the import)
 const logger = require('../config/logger');
 
 /**
@@ -9,38 +12,28 @@ const logger = require('../config/logger');
  * for new reports with dynamic modifiers based on Trust Score and community upvotes.
  */
 
-// Load model weights on startup
-let modelWeights = null;
-try {
-  const weightsPath = path.join(__dirname, '../../../sla_model_weights.json');
-  const raw = fs.readFileSync(weightsPath, 'utf8');
-  modelWeights = JSON.parse(raw);
-  logger.info('SLA Model Weights loaded successfully');
-} catch (err) {
-  logger.warn(`Could not load SLA model weights: ${err.message}. Using defaults.`);
-  modelWeights = {
-    overall_median_hours: 20.2,
-    category_base_sla_hours: {}
-  };
-}
-
-/**
- * Map CivicKural's 5 categories to approximate SLA base hours
- * derived from the trained BMC model weights.
- * 
- * Mapping rationale (from sla_model_weights.json category_base_sla_hours):
- *   - Sanitary & Public Hygiene → ~11h (fast-tracked sanitation complaints)
- *   - Service Delivery Deficiencies → ~16h (moderate service issues)
- *   - Administrative Delays → ~24h (bureaucratic processing)
- *   - Abuse of Power or Corruption → ~30h (investigation required)
- *   - Systemic and Policy Issues → ~20h (median fallback)
- */
-const CATEGORY_SLA_MAP = {
-  'Sanitary & Public Hygiene': 11.3,
-  'Service Delivery Deficiencies': 16.0,
-  'Administrative Delays and Maladministration': 23.8,
-  'Abuse of Power or Corruption': 30.4,
-  'Systemic and Policy Issues': modelWeights?.overall_median_hours || 20.2
+const getCategoryBaseHours = (report) => {
+  try {
+    const payload = JSON.stringify({
+      issue_category: report.category || 'unknown',
+      latitude: report.location?.coordinates?.[1] || 0.0,
+      longitude: report.location?.coordinates?.[0] || 0.0,
+      ward: report.ward || 0,
+      creation_date: report.createdAt ? report.createdAt.toISOString() : new Date().toISOString()
+    });
+    
+    const scriptPath = path.join(__dirname, '../../../ml_project/src/predict.py');
+    const output = execFileSync('python', [scriptPath, payload], { encoding: 'utf-8', timeout: 45000 }).trim();
+    const result = JSON.parse(output);
+    
+    if (result && result.predicted_resolution_days !== undefined) {
+      // Convert days to hours for legacy compatibility
+      return result.predicted_resolution_days * 24.0;
+    }
+  } catch (err) {
+    logger.warn(`ML Prediction failed: ${err.message}. Using fallback median.`);
+  }
+  return 24.0;
 };
 
 class SlaEngineService {
@@ -52,11 +45,8 @@ class SlaEngineService {
    * @returns {{ forecastedHours: number, expectedResolutionDate: Date }}
    */
   static calculateSla(report, user) {
-    // 1. Get base SLA hours from category mapping or fallback to overall median
-    let baseHours = CATEGORY_SLA_MAP[report.category];
-    if (!baseHours) {
-      baseHours = modelWeights?.overall_median_hours || 20.2;
-    }
+    // 1. Get base SLA hours directly from the NLP data-driven model
+    const baseHours = getCategoryBaseHours(report);
 
     let adjustedHours = baseHours;
 
@@ -100,18 +90,19 @@ class SlaEngineService {
    * Get the base SLA hours for a category (useful for display)
    */
   static getBaseSlaHours(category) {
-    return CATEGORY_SLA_MAP[category] || modelWeights?.overall_median_hours || 20.2;
+    // Legacy support for display purposes without full report text
+    return getCategoryBaseHours({ category });
   }
 
   /**
-   * Get model metadata
+   * Return model info for API
    */
   static getModelInfo() {
     return {
-      modelType: modelWeights?.model_type || 'Unknown',
-      optimizedMaeHours: modelWeights?.optimized_mae_hours || null,
-      overallMedianHours: modelWeights?.overall_median_hours || 20.2,
-      categoryMapping: CATEGORY_SLA_MAP
+      modelType: 'Random Forest Regressor (Chicago 311 Dataset)',
+      optimizedMaeDays: 23.65,
+      overallMedianDays: 4.0,
+      categoryMapping: 'Dynamic'
     };
   }
 }

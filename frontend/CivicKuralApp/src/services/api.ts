@@ -4,11 +4,12 @@ import offlineStorage from './offlineStorage';
 const BASE_URL = 'http://localhost:5000/api';
 
 export type IssueCategory =
-  | 'Sanitary & Public Hygiene'
-  | 'Service Delivery Deficiencies'
-  | 'Administrative Delays and Maladministration'
-  | 'Abuse of Power or Corruption'
-  | 'Systemic and Policy Issues';
+  | 'SANITATION_HYGIENE'
+  | 'SERVICE_DELIVERY'
+  | 'INFRASTRUCTURE_SAFETY'
+  | 'ADMINISTRATIVE'
+  | 'CORRUPTION_ABUSE'
+  | 'POLICY_SYSTEMIC';
 
 export type IssueStatus = 'Reported' | 'In Progress' | 'Pending Verification' | 'Resolved' | 'Rejected';
 export type PriorityLevel = 'Low' | 'Medium' | 'High' | 'Critical';
@@ -43,10 +44,23 @@ export interface User {
   userType?: UserRole;
   department?: string;
   staffId?: string;
+  supervisorId?: string;
+  staffTier?: number;
   createdAt: string;
   updatedAt: string;
   permanentAddress?: UserLocation;
   feedRadiusKm?: number;
+}
+
+export interface InteractionHistory {
+  id: string;
+  _id?: string;
+  actorRole: 'admin' | 'staff' | 'system' | 'citizen';
+  actorId: string;
+  actorName: string;
+  action: string;
+  message: string;
+  timestamp: string;
 }
 
 export interface IssueComment {
@@ -86,6 +100,8 @@ export interface Issue {
   citizenId: string;
   citizenName?: string;
   assignedDepartment?: string;
+  assignedStaffName?: string;
+  assignedStaffPhone?: string;
   adminNotes?: string;
   comments?: IssueComment[];
   priorityScore?: number;
@@ -113,6 +129,7 @@ export interface Issue {
     summary?: string;
     processedAt?: string;
   };
+  interactionHistory?: InteractionHistory[];
   resolutionProof?: {
     photoUrl?: string;
     notes?: string;
@@ -174,7 +191,7 @@ class ApiService {
       }
 
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 10000);
+      const timeoutId = setTimeout(() => controller.abort(), 60000);
 
       const response = await fetch(`${BASE_URL}${endpoint}`, {
         ...options,
@@ -341,7 +358,10 @@ class ApiService {
     if (userId) params.append('userId', userId);
     if (userType) params.append('userType', userType);
     
-    const response = await this.makeRequest<any>(`/reports?${params.toString()}`);
+    // If fetching for a specific citizen user, use the dedicated /my endpoint to avoid pagination issues
+    // and ensure all their reports are returned.
+    const endpoint = (userId && userType === 'citizen') ? '/reports/my' : `/reports?${params.toString()}`;
+    const response = await this.makeRequest<any>(endpoint);
     if (response.success && (response.reports || response.data)) {
       const rawList = response.reports || response.data;
       const issues: Issue[] = rawList.map((r: any) => ({
@@ -369,6 +389,8 @@ class ApiService {
         citizenId: typeof r.citizenId === 'object' ? (r.citizenId._id || r.citizenId.id) : r.citizenId,
         citizenName: typeof r.citizenId === 'object' ? r.citizenId.name : (r.citizenName || 'Citizen User'),
         assignedDepartment: r.assignedDepartment || r.assignedStaffId?.department || r.tier2,
+        assignedStaffName: r.assignedStaffId?.name,
+        assignedStaffPhone: r.assignedStaffId?.phone,
         adminNotes: r.adminNotes || r.resolutionDetails,
         comments: (r.staffComments || []).map((c: any) => ({
           id: c._id || c.id,
@@ -378,6 +400,15 @@ class ApiService {
           createdAt: c.createdAt
         })),
         aiSuggestions: r.aiSuggestions,
+        interactionHistory: (r.interactionHistory || []).map((h: any) => ({
+          id: h._id || h.id,
+          actorRole: h.actorRole,
+          actorId: h.actorId,
+          actorName: h.actorName,
+          action: h.action,
+          message: h.message,
+          timestamp: h.timestamp
+        })),
         resolutionProof: r.resolutionProof,
         verificationDetails: r.verificationDetails,
         sla: r.sla ? {
@@ -394,8 +425,9 @@ class ApiService {
       }));
       
       if (userId) {
-         const filtered = issues.filter(i => i.citizenId === userId);
-         return { success: true, data: filtered, reports: filtered };
+         // The backend already filters this for the citizen user role. 
+         // If there is any mismatch in string vs object format of citizenId, this filter fails.
+         return { success: true, data: issues, reports: issues };
       }
       return { success: true, data: issues, reports: issues };
     }
@@ -469,6 +501,8 @@ class ApiService {
             citizenId: typeof r.citizenId === 'object' ? (r.citizenId._id || r.citizenId.id) : r.citizenId,
             citizenName: typeof r.citizenId === 'object' ? r.citizenId.name : (r.citizenName || 'Citizen User'),
             assignedDepartment: r.assignedDepartment || r.assignedStaffId?.department || r.tier2,
+            assignedStaffName: r.assignedStaffId?.name,
+            assignedStaffPhone: r.assignedStaffId?.phone,
             adminNotes: r.adminNotes || r.resolutionDetails,
             comments: (r.staffComments || []).map((c: any) => ({
               id: c._id || c.id,
@@ -478,6 +512,15 @@ class ApiService {
               createdAt: c.createdAt
             })),
             aiSuggestions: r.aiSuggestions,
+            interactionHistory: (r.interactionHistory || []).map((h: any) => ({
+              id: h._id || h.id,
+              actorRole: h.actorRole,
+              actorId: h.actorId,
+              actorName: h.actorName,
+              action: h.action,
+              message: h.message,
+              timestamp: h.timestamp
+            })),
             resolutionProof: r.resolutionProof,
             verificationDetails: r.verificationDetails,
             sla: r.sla ? {
@@ -512,7 +555,7 @@ class ApiService {
         title: issueData.title,
         description: issueData.description,
         category: issueData.category,
-        priority: issueData.category === 'Abuse of Power or Corruption' ? 'Critical' : 'Medium',
+        priority: issueData.category === 'CORRUPTION_ABUSE' ? 'Critical' : 'Medium',
         longitude: issueData.longitude,
         latitude: issueData.latitude,
         address: issueData.address
@@ -553,6 +596,56 @@ class ApiService {
       success: false,
       error: response.error || 'Issue reporting failed'
     };
+  }
+
+  async escalateIssue(issueId: string, reason: string): Promise<ApiResponse<Issue>> {
+    const response = await this.makeRequest<any>(`/reports/${issueId}/escalate`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    });
+    if (response.success && (response.report || response.data)) {
+        return { success: true, data: response.report || response.data }; 
+    }
+    return { success: false, error: response.error || 'Escalation failed' };
+  }
+
+  async getEscalations(): Promise<ApiResponse<Issue[]>> {
+    const response = await this.makeRequest<any>('/reports/escalations');
+    if (response.success && (response.reports || response.data)) {
+      const rawList = response.reports || response.data;
+      const issues: Issue[] = rawList.map((r: any) => ({
+        id: r.id || r._id || r.reportId,
+        reportId: r.reportId,
+        title: r.title,
+        description: r.description,
+        category: r.category,
+        status: normalizeStatus(r.status),
+        priority: normalizePriority(r.priority),
+        priorityScore: r.priorityScore || 50,
+        trustScore: r.trustScore || 0.95,
+        tier1: r.tier1,
+        tier2: r.tier2,
+        tier3: r.tier3,
+        isDuplicate: r.isDuplicate || false,
+        location: {
+          latitude: r.latitude || (r.location?.coordinates ? r.location.coordinates[1] : 0),
+          longitude: r.longitude || (r.location?.coordinates ? r.location.coordinates[0] : 0),
+          address: r.location?.address || r.address || '',
+        },
+        photoUrl: r.photos && r.photos.length > 0 ? r.photos[0].url : r.photoUrl,
+        citizenId: typeof r.citizenId === 'object' ? (r.citizenId._id || r.citizenId.id) : r.citizenId,
+        citizenName: typeof r.citizenId === 'object' ? r.citizenId.name : 'Citizen',
+        assignedDepartment: r.assignedDepartment || r.assignedStaffId?.department || r.tier2,
+        assignedStaffName: r.assignedStaffId?.name,
+        assignedStaffPhone: r.assignedStaffId?.phone,
+        adminNotes: r.adminNotes,
+        sla: r.sla,
+        createdAt: r.createdAt || new Date().toISOString(),
+        updatedAt: r.updatedAt || new Date().toISOString()
+      }));
+      return { success: true, data: issues, reports: issues };
+    }
+    return { success: false, error: response.error || 'Failed to load escalations', data: [] };
   }
 
   async updateIssueStatus(
@@ -603,6 +696,15 @@ class ApiService {
               createdAt: c.createdAt
             })),
             aiSuggestions: r.aiSuggestions,
+            interactionHistory: (r.interactionHistory || []).map((h: any) => ({
+              id: h._id || h.id,
+              actorRole: h.actorRole,
+              actorId: h.actorId,
+              actorName: h.actorName,
+              action: h.action,
+              message: h.message,
+              timestamp: h.timestamp
+            })),
             resolutionProof: r.resolutionProof,
             verificationDetails: r.verificationDetails,
             createdAt: r.createdAt || new Date().toISOString(),
@@ -634,7 +736,7 @@ class ApiService {
       const token = await this.getAuthToken();
       const formData = new FormData();
       if (proofData.notes) formData.append('notes', proofData.notes);
-      if (proofData.photo) formData.append('images', proofData.photo); // Using 'images' as backend uses upload.array('images', 3)
+      if (proofData.photo) formData.append('photos', proofData.photo); // Using 'photos' as backend uses upload.array('photos', 5)
 
       const response = await fetch(`${BASE_URL}/reports/${issueId}/submit-proof`, {
         method: 'POST',

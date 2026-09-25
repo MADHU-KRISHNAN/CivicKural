@@ -11,6 +11,7 @@ import AdminDashboardPage from './pages/admin/AdminDashboardPage';
 import AdminIssuesPage from './pages/admin/AdminIssuesPage';
 import AdminUsersPage from './pages/admin/AdminUsersPage';
 import StaffTasksPage from './pages/StaffTasksPage';
+import EscalationsDashboard from './pages/staff/EscalationsDashboard';
 import ProtectedRoute from './components/ProtectedRoute';
 
 import apiService, { User } from './services/api';
@@ -49,7 +50,7 @@ function HeaderNavigation() {
     <>
       {/* Top Header Navbar for Desktop/Laptop */}
       <header className="desktop-navbar">
-        <NavLink to={(isAdmin || isStaff) ? '/admin' : '/'} className="brand-logo">
+        <NavLink to="/" className="brand-logo">
           <span style={{ fontSize: '1.5rem' }}>🏛️</span>
           <span className="brand-title">CivicKural</span>
           <span className="brand-badge">AI Platform</span>
@@ -128,6 +129,16 @@ function HeaderNavigation() {
                 <span>📋</span>
                 <span>Staff Portal</span>
               </NavLink>
+              {(user?.staffTier === 2 || isAdmin) && (
+                <NavLink
+                  to="/staff/escalations"
+                  className={({ isActive }) => `desktop-nav-item ${isActive ? 'active' : ''}`}
+                  style={{ color: 'var(--color-warning-dark)' }}
+                >
+                  <span>🚨</span>
+                  <span>Escalations</span>
+                </NavLink>
+              )}
             </>
           )}
         </nav>
@@ -202,6 +213,12 @@ function HeaderNavigation() {
               <span style={{ fontSize: '1.2rem' }}>📋</span>
               <span>Tasks</span>
             </NavLink>
+            {(user?.staffTier === 2 || isAdmin) && (
+              <NavLink to="/staff/escalations" className={({ isActive }) => `mobile-nav-item ${isActive ? 'active' : ''}`} style={{ color: 'var(--color-warning-dark)' }}>
+                <span style={{ fontSize: '1.2rem' }}>🚨</span>
+                <span>Escalate</span>
+              </NavLink>
+            )}
           </>
         )}
       </nav>
@@ -224,7 +241,7 @@ function MainLayout() {
           <Route
             path="/dashboard"
             element={
-              <ProtectedRoute allowedRoles={['citizen', 'admin', 'staff', 'moderator']}>
+              <ProtectedRoute allowedRoles={['citizen', 'admin', 'moderator']}>
                 <UserDashboardPage />
               </ProtectedRoute>
             }
@@ -232,7 +249,7 @@ function MainLayout() {
           <Route
             path="/report"
             element={
-              <ProtectedRoute allowedRoles={['citizen', 'admin', 'staff', 'moderator']}>
+              <ProtectedRoute allowedRoles={['citizen', 'admin', 'moderator']}>
                 <ReportIssuePage />
               </ProtectedRoute>
             }
@@ -279,16 +296,25 @@ function MainLayout() {
               </ProtectedRoute>
             }
           />
+          {/* Protected Staff Routes */}
           <Route
             path="/staff"
             element={
-              <ProtectedRoute allowedRoles={['staff']}>
+              <ProtectedRoute allowedRoles={['staff', 'admin']}>
                 <StaffTasksPage />
               </ProtectedRoute>
             }
           />
+          <Route
+            path="/staff/escalations"
+            element={
+              <ProtectedRoute allowedRoles={['staff', 'admin']}>
+                <EscalationsDashboard />
+              </ProtectedRoute>
+            }
+          />
 
-          {/* Catch-all Redirect */}
+          {/* Protected Admin Routes */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

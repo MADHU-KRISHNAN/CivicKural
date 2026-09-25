@@ -108,191 +108,157 @@ class AiCategorizationService {
       breakdown: {
         exifScore,
         geoScore,
-        reputationScore,
+        reputationScore: 0,
         consistencyScore
       }
     };
   }
 
-  /**
-   * Classifies an incoming civic report based on title, description, and optional audio transcript.
-   * Maps text strictly into 1 of the 5 mandated civic categories.
-   */
-  static classifyIssue({ title = '', description = '', audioTranscript = '' }) {
-    const combinedText = `${title} ${description} ${audioTranscript}`.toLowerCase();
+  static _scoreText(text, dictionary) {
+    let score = 0;
+    let matchedPhrases = [];
+    const lowerText = text.toLowerCase();
 
-    // Keyword scoring matrix for the 5 mandated categories
-    const categoryScores = {
-      'Sanitary & Public Hygiene': 0,
-      'Service Delivery Deficiencies': 0,
-      'Administrative Delays and Maladministration': 0,
-      'Abuse of Power or Corruption': 0,
-      'Systemic and Policy Issues': 0,
-    };
+    for (const [phrase, weight] of Object.entries(dictionary)) {
+      // Use word boundaries if it's a single word to prevent partial matches
+      // For phrases, a simple index match is fine.
+      const isPhrase = phrase.includes(' ');
+      
+      let matched = false;
+      if (isPhrase) {
+        if (lowerText.includes(phrase)) matched = true;
+      } else {
+        const regex = new RegExp(`\\b${phrase}\\b`, 'i');
+        if (regex.test(lowerText)) matched = true;
+      }
 
-    // Keyword definitions
-    const keywords = {
-      'Sanitary & Public Hygiene': [
-        'garbage', 'sewage', 'trash', 'dump', 'waste', 'drainage', 'odor', 'smell',
-        'public toilet', 'filth', 'litter', 'drain', 'overflow', 'sanitation', 'cleanliness',
-        'debris', 'gutters', 'stagnant', 'mosquito', 'hygiene', 'dumpster', 'pest'
-      ],
-      'Service Delivery Deficiencies': [
-        'water cut', 'water supply', 'street light', 'streetlight', 'lamp', 'power outage',
-        'electricity', 'low pressure', 'bus delay', 'transit', 'transformer', 'pipeline',
-        'blackout', 'current', 'voltage', 'utility', 'tap water', 'broken light', 'dark street'
-      ],
-      'Administrative Delays and Maladministration': [
-        'pending application', 'certificate delay', 'office negligence', 'file stuck',
-        'zonal office', 'noc', 'clearance', 'delay', 'queue', 'red tape', 'birth certificate',
-        'death certificate', 'license delay', 'bureaucracy', 'unprocessed', 'document', 'no response'
-      ],
-      'Abuse of Power or Corruption': [
-        'bribe', 'extortion', 'misconduct', 'official abuse', 'fraud', 'favoritism',
-        'illegal demand', 'kickback', 'cash payment', 'under the table', 'unauthorized fee',
-        'harassment', 'corruption', 'threat', 'officer demanding'
-      ],
-      'Systemic and Policy Issues': [
-        'bad road design', 'dangerous intersection', 'policy flaw', 'city planning',
-        'accessibility', 'pothole', 'ramp', 'wheelchair', 'traffic light', 'urban design',
-        'footpath', 'sidewalk', 'pedestrian', 'road construction', 'hazard', 'safety flaw'
-      ]
-    };
+      if (matched) {
+        score += weight;
+        matchedPhrases.push(phrase);
+      }
+    }
+    return { score, matchedPhrases };
+  }
 
-    // Calculate match scores
-    Object.keys(keywords).forEach(cat => {
-      keywords[cat].forEach(kw => {
-        if (combinedText.includes(kw)) {
-          categoryScores[cat] += kw.includes(' ') ? 3 : 1; // Multi-word matches carry higher weight
-        }
-      });
-    });
-
-    // Stage 1: Multi-Label Softmax Probability Scoring
-    const probabilities = {};
-    let maxExp = 0;
+  static classifyIssue(title, description) {
+    const { execFileSync } = require('child_process');
+    const path = require('path');
+    const logger = require('../config/logger');
     
-    // Scale down scores slightly to prevent Math.exp overflow if scores get too high, 
-    // though here scores are generally low.
-    Object.keys(categoryScores).forEach(cat => {
-      probabilities[cat] = Math.exp(categoryScores[cat]);
-      maxExp += probabilities[cat];
-    });
-
-    let bestCategory = 'Sanitary & Public Hygiene'; // Default fallback
-    let maxProb = -1;
-
-    Object.keys(probabilities).forEach(cat => {
-      probabilities[cat] = maxExp > 0 ? probabilities[cat] / maxExp : 0;
-      if (probabilities[cat] > maxProb) {
-        maxProb = probabilities[cat];
-        bestCategory = cat;
-      }
-    });
-
-    // Stage 2: Intent Guardrail Override Layer
-    let intentGuardrailTriggered = false;
-    let primaryIntent = undefined;
-    let secondaryDescriptors = [];
-
-    // Guardrail: Root cause (Sanitary/Sewage) overrides secondary (Road/Traffic/Systemic)
-    if (combinedText.includes('garbage burning') || combinedText.includes('burning garbage')) {
-      bestCategory = 'Sanitary & Public Hygiene';
-      intentGuardrailTriggered = true;
-      primaryIntent = 'Garbage & Waste Burn';
-      if (combinedText.includes('road') || combinedText.includes('smoke')) {
-        secondaryDescriptors.push('road obstruction', 'heavy smoke');
-      }
-    } else if (combinedText.includes('sewage spill') || combinedText.includes('sewage leak')) {
-      bestCategory = 'Sanitary & Public Hygiene';
-      intentGuardrailTriggered = true;
-      primaryIntent = 'Sewage Leak';
-      if (combinedText.includes('street') || combinedText.includes('traffic')) {
-        secondaryDescriptors.push('street flooded', 'traffic obstructed');
-      }
-    } else if (categoryScores['Sanitary & Public Hygiene'] > 0 && categoryScores['Systemic and Policy Issues'] > 0) {
-      if (categoryScores['Sanitary & Public Hygiene'] >= categoryScores['Systemic and Policy Issues']) {
-        bestCategory = 'Sanitary & Public Hygiene';
-        intentGuardrailTriggered = true;
-        primaryIntent = 'Sanitation & Hygiene Root Cause';
-        secondaryDescriptors.push('Systemic/Policy Side Effect');
-      }
+    const textToClassify = `${title || ''} ${description || ''}`.trim();
+    if (!textToClassify) {
+      return { category: 'INFRASTRUCTURE_SAFETY', method: 'distilbert', confidence: 0 };
     }
 
-    // Determine confidence score (scale 0.70 to 0.98 based on max probability)
-    let confidenceScore = maxProb > 0.2 
-      ? Math.min(0.98, parseFloat((0.70 + maxProb * 0.28).toFixed(2)))
-      : 0.72;
+    // --- 1. RULE-BASED ENGINE ---
 
-    if (intentGuardrailTriggered) {
-      // Guardrail implies high confidence in the overridden category
-      confidenceScore = 0.95;
+    // Dictionaries (Weight 3 = Strong Phrase, Weight 1 = Normal Keyword)
+    const adminDict = {
+      'certificate delay': 3, 'certificate pending': 3, 'document pending': 3, 'application pending': 3,
+      'application delay': 3, 'approval delay': 3, 'permit delay': 3, 'noc pending': 3,
+      'no objection certificate': 3, 'license renewal': 2, 'license application': 2, 'government office': 1,
+      'municipal office': 1, 'office delay': 3, 'file pending': 3, 'file not processed': 3,
+      'application not processed': 3, 'approval pending': 3, 'processing delay': 3, 'official not responding': 3,
+      'officer not responding': 3, 'bureaucratic delay': 3, 'procedural delay': 3, 'registration delay': 3,
+      'property document': 1, 'birth certificate': 2, 'death certificate': 2, 'income certificate': 2,
+      'residence certificate': 2, 'certificate': 1, 'permit': 1, 'noc': 1
+    };
+
+    const corruptionDict = {
+      'bribe demanded': 3, 'money demanded': 3, 'demanded money': 3, 'asked for money': 3,
+      'illegal payment': 3, 'unofficial payment': 3, 'commission demanded': 3, 'extortion': 3,
+      'threatened': 2, 'misuse of authority': 3, 'abuse of power': 3, 'corrupt officer': 3,
+      'officer demanded money': 3, 'official demanded money': 3, 'asked for bribe': 3,
+      'demanding bribe': 3, 'kickback': 3, 'illegal fee': 3, 'extra money demanded': 3,
+      'harassment by officer': 3, 'authority abuse': 3, 'bribe': 3, 'bribery': 3,
+      'pay money': 1, 'commission': 1, 'threat': 1, 'corruption': 2
+    };
+
+    const policyDict = {
+      'no accessibility': 3, 'accessibility problem': 3, 'wheelchair access': 3, 'wheelchair ramp': 3,
+      'no ramp': 3, 'lack of ramp': 3, 'urban planning': 3, 'planning issue': 3,
+      'policy issue': 3, 'policy failure': 3, 'policy loophole': 3, 'systemic problem': 3,
+      'systemic issue': 3, 'city planning': 2, 'poor planning': 3, 'infrastructure planning': 2,
+      'zoning issue': 3, 'zoning problem': 3, 'unsafe urban design': 3, 'lack of accessibility': 3,
+      'public accessibility': 2, 'civic planning': 2, 'planning failure': 3,
+      'lack of pedestrian infrastructure': 3, 'missing pedestrian crossing': 3,
+      'missing accessibility facility': 3, 'barrier-free access': 3, 'universal access': 2
+    };
+
+    const corruptionResult = this._scoreText(textToClassify, corruptionDict);
+    const adminResult = this._scoreText(textToClassify, adminDict);
+    const policyResult = this._scoreText(textToClassify, policyDict);
+
+    // Rule threshold is 2 points (either a strong phrase or multiple weak keywords)
+    const threshold = 2;
+    let selectedCategory = null;
+    let maxScore = 0;
+    let finalMatched = [];
+
+    // Evaluate in priority order: CORRUPTION > ADMIN > POLICY
+    if (corruptionResult.score >= threshold) {
+      selectedCategory = 'CORRUPTION_ABUSE';
+      maxScore = corruptionResult.score;
+      finalMatched = corruptionResult.matchedPhrases;
+    } else if (adminResult.score >= threshold) {
+      selectedCategory = 'ADMINISTRATIVE';
+      maxScore = adminResult.score;
+      finalMatched = adminResult.matchedPhrases;
+    } else if (policyResult.score >= threshold) {
+      selectedCategory = 'POLICY_SYSTEMIC';
+      maxScore = policyResult.score;
+      finalMatched = policyResult.matchedPhrases;
     }
 
-    // Derived Tier 1, Tier 2, Tier 3 routing hierarchy
-    const routingHierarchy = {
-      'Sanitary & Public Hygiene': {
-        tier1: 'Public Health & Sanitation',
-        tier2: 'Sanitation Board',
-        tier3: 'Garbage & Solid Waste Management',
-        defaultPriority: 'High',
-        priorityScore: 78.5,
-      },
-      'Service Delivery Deficiencies': {
-        tier1: 'Infrastructure & Utilities',
-        tier2: 'Jal Board & Utility Services',
-        tier3: 'Water & Power Supply Disruptions',
-        defaultPriority: 'High',
-        priorityScore: 82.0,
-      },
-      'Administrative Delays and Maladministration': {
-        tier1: 'Governance & Administration',
-        tier2: 'Public Relations & Grievance Cell',
-        tier3: 'Certificate & Approval Clearances',
-        defaultPriority: 'Medium',
-        priorityScore: 55.0,
-      },
-      'Abuse of Power or Corruption': {
-        tier1: 'Governance & Transparency',
-        tier2: 'Vigilance & Anti-Corruption Bureau',
-        tier3: 'Bribery & Official Misconduct',
-        defaultPriority: 'Critical',
-        priorityScore: 94.0,
-      },
-      'Systemic and Policy Issues': {
-        tier1: 'Urban Infrastructure & Policy',
-        tier2: 'Public Works Department (PWD)',
-        tier3: 'Accessibility & Planning Hazards',
-        defaultPriority: 'Medium',
-        priorityScore: 62.0,
-      }
-    };
+    if (selectedCategory) {
+      logger.info(`HybridRouter: Classified as ${selectedCategory} (Score: ${maxScore}) via keyword_rule. Matched: [${finalMatched.join(', ')}]`);
+      return {
+        category: selectedCategory,
+        method: 'keyword_rule',
+        confidence: null
+      };
+    }
 
-    const routingInfo = routingHierarchy[bestCategory];
-
-    return {
-      predictedCategory: bestCategory,
-      confidenceScore,
-      priority: routingInfo.defaultPriority,
-      priorityScore: routingInfo.priorityScore,
-      trustScore: 0.95,
-      tier1: routingInfo.tier1,
-      tier2: routingInfo.tier2,
-      tier3: routingInfo.tier3,
-      intentGuardrailTriggered,
-      primaryIntent,
-      secondaryDescriptors,
-      aiSuggestions: {
-        suggestedCategory: bestCategory,
-        suggestedPriority: routingInfo.defaultPriority,
-        confidence: confidenceScore,
-        urgencyScore: routingInfo.priorityScore,
-        summary: `Auto-categorized as ${bestCategory} with ${(confidenceScore * 100).toFixed(0)}% confidence based on NLP analysis.`,
-        intentGuardrailTriggered,
-        primaryIntent,
-        processedAt: new Date().toISOString()
+    // --- 2. DISTILBERT FALLBACK ---
+    try {
+      const pythonScript = path.join(__dirname, '../../../ml_project/src/classify_grievance.py');
+      
+      const stdout = execFileSync('python', [pythonScript, textToClassify], {
+        encoding: 'utf-8',
+        maxBuffer: 10 * 1024 * 1024
+      });
+      
+      const result = JSON.parse(stdout.trim());
+      
+      if (result.error) {
+        logger.error(`Python ML Error: ${result.error}`);
+        return { category: 'INFRASTRUCTURE_SAFETY', method: 'distilbert', confidence: 0 };
       }
-    };
+
+      // Map Chicago 311 ML forecasting categories to CivicKural categories
+      const categoryMapping = {
+        'tree_trims': 'INFRASTRUCTURE_SAFETY',
+        'pot_holes_reported': 'INFRASTRUCTURE_SAFETY',
+        'street_lights_all_out': 'INFRASTRUCTURE_SAFETY',
+        'abandoned_vehicles': 'SERVICE_DELIVERY',
+        'graffiti_removal': 'SERVICE_DELIVERY',
+        'rodent_baiting': 'SANITATION_HYGIENE',
+        'garbage_carts': 'SANITATION_HYGIENE',
+        'sanitation_code_violations': 'SANITATION_HYGIENE',
+        'street_cut_complaints': 'INFRASTRUCTURE_SAFETY',
+        'alley_light_out': 'INFRASTRUCTURE_SAFETY'
+      };
+      
+      const mappedCategory = categoryMapping[result.category] || 'SERVICE_DELIVERY';
+      logger.info(`HybridRouter: Classified as ${result.category} (Mapped to: ${mappedCategory}) (Confidence: ${result.confidence}) via distilbert.`);
+      result.category = mappedCategory;
+      
+      return result;
+      
+    } catch (error) {
+      logger.error(`Error calling ML Categorization: ${error.message}`);
+      return { category: 'INFRASTRUCTURE_SAFETY', method: 'distilbert', confidence: 0 };
+    }
   }
 }
 

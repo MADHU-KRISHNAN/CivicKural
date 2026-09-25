@@ -1,8 +1,8 @@
 :root {
   /* Color Palette */
-  --color-primary: #2563eb;
-  --color-primary-hover: #1d4ed8;
-  --color-primary-light: #eff6ff;
+  --color-primary: #dc2626; /* Red 600 */
+  --color-primary-hover: #b91c1c; /* Red 700 */
+  --color-primary-light: #fef2f2; /* Red 50 */
   
   --color-secondary: #475569;
   --color-secondary-hover: #334155;

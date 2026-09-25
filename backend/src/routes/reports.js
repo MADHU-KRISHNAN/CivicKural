@@ -11,7 +11,9 @@ const {
   verifyResolution,
   updateReportStatus,
   getNearbyReports,
-  upvoteReport
+  upvoteReport,
+  escalateReport,
+  getEscalations
 } = require('../controllers/reportController');
 const { protect, optionalAuth } = require('../middleware/auth');
 const { upload, processImages } = require('../middleware/upload');
@@ -187,6 +189,8 @@ router.route('/')
   .get(optionalAuth, getReports)
   .post(protect, upload, processImages, createReportValidation, createReport);
 
+router.get('/escalations', protect, getEscalations);
+
 router.route('/:id')
   .get(optionalAuth, getReport)
   .put(protect, updateReportValidation, updateReport)
@@ -197,6 +201,7 @@ router.post('/:id/feedback', protect, feedbackValidation, submitFeedback);
 router.post('/:id/submit-proof', protect, upload, processImages, submitProofValidation, submitResolutionProof);
 router.post('/:id/verify-resolution', protect, verifyResolutionValidation, verifyResolution);
 router.post('/:id/upvote', protect, upvoteReport);
+router.post('/:id/escalate', protect, escalateReport);
 router.put('/:id/status', protect, updateReportStatus);
 
 module.exports = router;

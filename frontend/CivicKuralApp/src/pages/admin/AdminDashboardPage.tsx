@@ -42,17 +42,17 @@ export const AdminDashboardPage: React.FC = () => {
   const resolutionRate = totalCount > 0 ? Math.round((resolvedCount / totalCount) * 100) : 100;
 
   return (
-    <div style={{ backgroundColor: '#0b1329', minHeight: '100vh', padding: '30px 24px', width: '100%', boxSizing: 'border-box', color: '#ffffff' }}>
+    <div style={{ backgroundColor: 'var(--color-slate-50)', minHeight: '100vh', padding: '30px 24px', width: '100%', boxSizing: 'border-box', color: 'var(--color-slate-900)' }}>
       {/* Header Bar */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px', flexWrap: 'wrap', gap: '15px' }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span style={{ backgroundColor: '#dc2626', color: '#ffffff', fontSize: '11px', fontWeight: '900', padding: '4px 10px', borderRadius: '12px', letterSpacing: '1px', textTransform: 'uppercase' }}>
+            <span style={{ backgroundColor: '#dc2626', color: 'var(--color-slate-900)', fontSize: '11px', fontWeight: '900', padding: '4px 10px', borderRadius: '12px', letterSpacing: '1px', textTransform: 'uppercase' }}>
               EXECUTIVE COMMAND CENTER
             </span>
-            <span style={{ fontSize: '13px', color: '#94a3b8' }}>Municipal AI Triaging & Department Oversight</span>
+            <span style={{ fontSize: '13px', color: 'var(--color-slate-600)' }}>Municipal AI Triaging & Department Oversight</span>
           </div>
-          <h1 style={{ fontSize: '32px', fontWeight: '900', color: '#ffffff', marginTop: '6px', letterSpacing: '-0.5px' }}>
+          <h1 style={{ fontSize: '32px', fontWeight: '900', color: 'var(--color-slate-900)', marginTop: '6px', letterSpacing: '-0.5px' }}>
             System Analytics & Risk Control
           </h1>
         </div>
@@ -61,8 +61,7 @@ export const AdminDashboardPage: React.FC = () => {
           <Link
             to="/admin/issues"
             style={{
-              backgroundColor: '#0284c7',
-              color: '#ffffff',
+              backgroundColor: 'var(--color-primary)', color: '#ffffff',
               padding: '12px 22px',
               borderRadius: '10px',
               fontWeight: '700',
@@ -78,9 +77,9 @@ export const AdminDashboardPage: React.FC = () => {
           <Link
             to="/admin/users"
             style={{
-              backgroundColor: '#1e293b',
-              color: '#ffffff',
-              border: '1px solid #334155',
+              backgroundColor: '#ffffff',
+              color: 'var(--color-slate-900)',
+              border: '1px solid var(--color-slate-300)',
               padding: '12px 22px',
               borderRadius: '10px',
               fontWeight: '700',
@@ -98,26 +97,26 @@ export const AdminDashboardPage: React.FC = () => {
 
       {/* 4 Executive Metric Cards */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '20px', marginBottom: '30px' }}>
-        <div style={{ backgroundColor: '#1e293b', borderRadius: '14px', padding: '20px', borderLeft: '5px solid #0284c7', border: '1px solid #334155', borderLeftWidth: '5px' }}>
-          <span style={{ fontSize: '12px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Total Complaints Received</span>
-          <div style={{ fontSize: '32px', fontWeight: '900', color: '#ffffff', marginTop: '8px' }}>{totalCount}</div>
-          <span style={{ fontSize: '12px', color: '#38bdf8', marginTop: '4px', display: 'block' }}>🌐 Active Platform Database</span>
+        <div style={{ backgroundColor: '#ffffff', borderRadius: '14px', padding: '20px', borderLeft: '5px solid var(--color-primary)', border: '1px solid var(--color-slate-300)', borderLeftWidth: '5px' }}>
+          <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--color-slate-600)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Total Complaints Received</span>
+          <div style={{ fontSize: '32px', fontWeight: '900', color: 'var(--color-slate-900)', marginTop: '8px' }}>{totalCount}</div>
+          <span style={{ fontSize: '12px', color: 'var(--color-primary)', marginTop: '4px', display: 'block' }}>🌐 Active Platform Database</span>
         </div>
 
-        <div style={{ backgroundColor: '#1e293b', borderRadius: '14px', padding: '20px', borderLeft: '5px solid #dc2626', border: '1px solid #334155', borderLeftWidth: '5px' }}>
-          <span style={{ fontSize: '12px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Emergency Alerts (&gt;75 Score)</span>
+        <div style={{ backgroundColor: '#ffffff', borderRadius: '14px', padding: '20px', borderLeft: '5px solid #dc2626', border: '1px solid var(--color-slate-300)', borderLeftWidth: '5px' }}>
+          <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--color-slate-600)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Emergency Alerts (&gt;75 Score)</span>
           <div style={{ fontSize: '32px', fontWeight: '900', color: '#f87171', marginTop: '8px' }}>{criticalCount}</div>
           <span style={{ fontSize: '12px', color: '#fca5a5', marginTop: '4px', display: 'block' }}>🚨 High Priority Escalations</span>
         </div>
 
-        <div style={{ backgroundColor: '#1e293b', borderRadius: '14px', padding: '20px', borderLeft: '5px solid #16a34a', border: '1px solid #334155', borderLeftWidth: '5px' }}>
-          <span style={{ fontSize: '12px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Resolution Clearance Rate</span>
+        <div style={{ backgroundColor: '#ffffff', borderRadius: '14px', padding: '20px', borderLeft: '5px solid #16a34a', border: '1px solid var(--color-slate-300)', borderLeftWidth: '5px' }}>
+          <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--color-slate-600)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Resolution Clearance Rate</span>
           <div style={{ fontSize: '32px', fontWeight: '900', color: '#4ade80', marginTop: '8px' }}>{resolutionRate}%</div>
           <span style={{ fontSize: '12px', color: '#86efac', marginTop: '4px', display: 'block' }}>✅ {resolvedCount} Issues Resolved</span>
         </div>
 
-        <div style={{ backgroundColor: '#1e293b', borderRadius: '14px', padding: '20px', borderLeft: '5px solid #9333ea', border: '1px solid #334155', borderLeftWidth: '5px' }}>
-          <span style={{ fontSize: '12px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Avg SLA Resolution Time</span>
+        <div style={{ backgroundColor: '#ffffff', borderRadius: '14px', padding: '20px', borderLeft: '5px solid var(--color-primary)', border: '1px solid var(--color-slate-300)', borderLeftWidth: '5px' }}>
+          <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--color-slate-600)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Avg SLA Resolution Time</span>
           <div style={{ fontSize: '32px', fontWeight: '900', color: '#c084fc', marginTop: '8px' }}>24.4 Hrs</div>
           <span style={{ fontSize: '12px', color: '#e9d5ff', marginTop: '4px', display: 'block' }}>⏱️ Target SLA Efficiency</span>
         </div>
@@ -132,22 +131,22 @@ export const AdminDashboardPage: React.FC = () => {
       </div>
 
       {/* Urgent Action Feed */}
-      <div style={{ backgroundColor: '#1e293b', borderRadius: '16px', border: '1px solid #334155', padding: '24px' }}>
+      <div style={{ backgroundColor: '#ffffff', borderRadius: '16px', border: '1px solid var(--color-slate-300)', padding: '24px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
           <div>
-            <h3 style={{ fontSize: '18px', fontWeight: '800', color: '#ffffff', margin: 0 }}>
+            <h3 style={{ fontSize: '18px', fontWeight: '800', color: 'var(--color-slate-900)', margin: 0 }}>
               Urgent AI Priority Dispatch Feed
             </h3>
-            <span style={{ fontSize: '12px', color: '#94a3b8' }}>Tickets sorted by dynamic priority score (0.5 * NLP + 0.3 * Upvotes + 0.2 * Area Risk)</span>
+            <span style={{ fontSize: '12px', color: 'var(--color-slate-600)' }}>Tickets sorted by dynamic priority score (0.5 * NLP + 0.3 * Upvotes + 0.2 * Area Risk)</span>
           </div>
-          <Link to="/admin/issues" style={{ color: '#38bdf8', fontSize: '13px', fontWeight: '700', textDecoration: 'none' }}>
+          <Link to="/admin/issues" style={{ color: 'var(--color-primary)', fontSize: '13px', fontWeight: '700', textDecoration: 'none' }}>
             Open Full Triage Console →
           </Link>
         </div>
 
         {loading ? (
           <div style={{ padding: '40px', textAlign: 'center' }}>
-            <span className="spinner" style={{ borderColor: 'rgba(56, 189, 248, 0.2)', borderTopColor: '#38bdf8' }} />
+            <span className="spinner" style={{ borderColor: 'rgba(56, 189, 248, 0.2)', borderTopColor: 'var(--color-primary)' }} />
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -162,9 +161,9 @@ export const AdminDashboardPage: React.FC = () => {
                     justifyContent: 'space-between',
                     alignItems: 'center',
                     padding: '16px 20px',
-                    backgroundColor: '#0f172a',
+                    backgroundColor: 'var(--color-slate-100)',
                     borderRadius: '12px',
-                    border: '1px solid #334155',
+                    border: '1px solid var(--color-slate-300)',
                     cursor: 'pointer',
                     flexWrap: 'wrap',
                     gap: '12px',
@@ -178,15 +177,15 @@ export const AdminDashboardPage: React.FC = () => {
                         fontWeight: '900',
                         fontSize: '13px',
                         backgroundColor: pScore >= 70 ? '#450a0a' : '#1e293b',
-                        color: pScore >= 70 ? '#f87171' : '#38bdf8',
+                        color: pScore >= 70 ? '#f87171' : 'var(--color-primary)',
                         border: `1px solid ${pScore >= 70 ? '#991b1b' : '#334155'}`,
                       }}
                     >
                       AI Score: {pScore}
                     </div>
                     <div>
-                      <h4 style={{ fontSize: '15px', fontWeight: '700', color: '#ffffff', margin: '0 0 4px 0' }}>{item.title}</h4>
-                      <span style={{ fontSize: '12px', color: '#94a3b8' }}>
+                      <h4 style={{ fontSize: '15px', fontWeight: '700', color: 'var(--color-slate-900)', margin: '0 0 4px 0' }}>{item.title}</h4>
+                      <span style={{ fontSize: '12px', color: 'var(--color-slate-600)' }}>
                         Dept: {item.tier2 || item.assignedDepartment || 'Sanitation Board'} • Trust: {((item.trustScore || 0.95) * 100).toFixed(0)}%
                       </span>
                     </div>

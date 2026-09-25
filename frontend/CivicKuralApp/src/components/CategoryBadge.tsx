@@ -14,11 +14,12 @@ export const CategoryBadge: React.FC<CategoryBadgeProps> = ({
 }) => {
   const getBadgeClass = (cat: IssueCategory) => {
     switch (cat) {
-      case 'Sanitary & Public Hygiene': return 'badge-success';
-      case 'Service Delivery Deficiencies': return 'badge-info';
-      case 'Administrative Delays and Maladministration': return 'badge-warning';
-      case 'Abuse of Power or Corruption': return 'badge-danger';
-      case 'Systemic and Policy Issues': return 'badge-neutral';
+      case 'SANITATION_HYGIENE': return 'badge-success';
+      case 'SERVICE_DELIVERY': return 'badge-info';
+      case 'INFRASTRUCTURE_SAFETY': return 'badge-warning';
+      case 'ADMINISTRATIVE': return 'badge-neutral';
+      case 'CORRUPTION_ABUSE': return 'badge-danger';
+      case 'POLICY_SYSTEMIC': return 'badge-ghost';
       default: return 'badge-neutral';
     }
   };

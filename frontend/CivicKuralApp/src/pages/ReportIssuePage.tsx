@@ -8,19 +8,24 @@ import offlineStorage from '../services/offlineStorage';
 
 const detectCategoryFromText = (titleText: string, descText: string): IssueCategory => {
   const combined = `${titleText} ${descText}`.toLowerCase();
-  if (combined.includes('bribe') || combined.includes('extortion') || combined.includes('fraud') || combined.includes('corruption') || combined.includes('official')) {
-    return 'Abuse of Power or Corruption';
+  
+  if (combined.includes('bribe') || combined.includes('extortion') || combined.includes('fraud') || combined.includes('corruption') || combined.includes('kickback') || combined.includes('illegal')) {
+    return 'CORRUPTION_ABUSE';
   }
-  if (combined.includes('water') || combined.includes('light') || combined.includes('power') || combined.includes('electricity') || combined.includes('outage') || combined.includes('bus') || combined.includes('transit')) {
-    return 'Service Delivery Deficiencies';
+  if (combined.includes('delay') || combined.includes('pending') || combined.includes('certificate') || combined.includes('zonal') || combined.includes('noc') || combined.includes('file') || combined.includes('bureaucratic')) {
+    return 'ADMINISTRATIVE';
   }
-  if (combined.includes('delay') || combined.includes('pending') || combined.includes('certificate') || combined.includes('zonal') || combined.includes('noc') || combined.includes('file')) {
-    return 'Administrative Delays and Maladministration';
+  if (combined.includes('ramp') || combined.includes('accessibility') || combined.includes('urban planning') || combined.includes('policy') || combined.includes('systemic') || combined.includes('zoning')) {
+    return 'POLICY_SYSTEMIC';
   }
-  if (combined.includes('road') || combined.includes('pothole') || combined.includes('traffic') || combined.includes('ramp') || combined.includes('accessibility') || combined.includes('intersection')) {
-    return 'Systemic and Policy Issues';
+  if (combined.includes('water') || combined.includes('light') || combined.includes('power') || combined.includes('electricity') || combined.includes('outage') || combined.includes('bus') || combined.includes('transit') || combined.includes('wifi')) {
+    return 'SERVICE_DELIVERY';
   }
-  return 'Sanitary & Public Hygiene';
+  if (combined.includes('road') || combined.includes('pothole') || combined.includes('traffic') || combined.includes('bridge') || combined.includes('sidewalk') || combined.includes('manhole') || combined.includes('abandoned')) {
+    return 'INFRASTRUCTURE_SAFETY';
+  }
+  
+  return 'SANITATION_HYGIENE';
 };
 
 export const ReportIssuePage: React.FC = () => {
@@ -31,6 +36,8 @@ export const ReportIssuePage: React.FC = () => {
   const [selectedPhoto, setSelectedPhoto] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [audioBlob, setAudioBlob] = useState<string | null>(null);
+  
+  const [descriptionSnapshot, setDescriptionSnapshot] = useState('');
 
   const [isManualMode, setIsManualMode] = useState(false);
   const [manualAddress, setManualAddress] = useState('');
@@ -72,7 +79,7 @@ export const ReportIssuePage: React.FC = () => {
       alert('Please enter an address or landmark');
       return;
     }
-    setManualLocation(28.6139, 77.2090, manualAddress.trim());
+    setManualLocation(41.8781, -87.6298, manualAddress.trim());
     setIsManualMode(false);
   };
 
@@ -95,9 +102,9 @@ export const ReportIssuePage: React.FC = () => {
       return;
     }
 
-    const finalLat = location ? location.latitude : 28.6139;
-    const finalLng = location ? location.longitude : 77.2090;
-    const finalAddress = location ? location.address : (manualAddress || 'New Delhi, India');
+    const finalLat = location ? location.latitude : 41.8781;
+    const finalLng = location ? location.longitude : -87.6298;
+    const finalAddress = location ? location.address : (manualAddress || 'Chicago, IL');
 
     setSubmitting(true);
     setStatusNotification(null);
@@ -266,7 +273,15 @@ export const ReportIssuePage: React.FC = () => {
             />
 
             {/* Audio Voice Note Recorder */}
-            <AudioRecorder onAudioRecorded={(data) => setAudioBlob(data)} />
+            <AudioRecorder 
+              onAudioRecorded={setAudioBlob} 
+              onRecordingStart={() => {
+                setDescriptionSnapshot(description + (description.trim() ? '\n' : ''));
+              }}
+              onTranscriptUpdate={(transcript) => {
+                setDescription(descriptionSnapshot + transcript);
+              }}
+            />
           </div>
 
           {/* Geolocation Tagging */}

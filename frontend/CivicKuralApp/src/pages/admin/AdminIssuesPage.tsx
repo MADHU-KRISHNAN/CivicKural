@@ -28,6 +28,9 @@ export const AdminIssuesPage: React.FC = () => {
   const [exportDepartment, setExportDepartment] = useState('All');
   const [exportStatus, setExportStatus] = useState('All');
 
+  // Custom Dropdown states
+  const [isStatusDropdownOpen, setIsStatusDropdownOpen] = useState(false);
+
   useEffect(() => {
     loadIssues();
   }, []);
@@ -52,8 +55,8 @@ export const AdminIssuesPage: React.FC = () => {
     setEditStatus(issue.status);
     setEditPriority(issue.priority);
     setEditDepartment(issue.assignedDepartment || issue.tier2 || '');
-    setEditNotes(issue.adminNotes || '');
-    setEditProofPhoto(issue.photoUrl || null);
+    setEditNotes('');
+    setEditProofPhoto(issue.resolutionProof?.photoUrl || issue.photoUrl || null);
     setValidationError(null);
   };
 
@@ -76,10 +79,6 @@ export const AdminIssuesPage: React.FC = () => {
     if (editStatus === 'Resolved') {
       if (!editNotes.trim()) {
         setValidationError('Official resolution details/remarks are mandated before resolving a ticket.');
-        return;
-      }
-      if (!editProofPhoto) {
-        setValidationError('Resolution completion proof media/photo is mandated before marking as Resolved.');
         return;
       }
     }
@@ -182,19 +181,19 @@ export const AdminIssuesPage: React.FC = () => {
   };
 
   return (
-    <div style={{ backgroundColor: '#0b1329', minHeight: '100vh', padding: '30px 24px', width: '100%', boxSizing: 'border-box', color: '#ffffff' }}>
+    <div style={{ backgroundColor: 'var(--color-slate-50)', minHeight: '100vh', padding: '30px 24px', width: '100%', boxSizing: 'border-box', color: 'var(--color-slate-900)' }}>
       <div style={{ marginBottom: '25px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
-          <span style={{ backgroundColor: '#0284c7', color: '#ffffff', fontSize: '11px', fontWeight: '900', padding: '4px 10px', borderRadius: '12px', letterSpacing: '1px' }}>
+          <span style={{ backgroundColor: 'var(--color-primary)', color: '#ffffff', fontSize: '11px', fontWeight: '900', padding: '4px 10px', borderRadius: '12px', letterSpacing: '1px' }}>
             TRIAGE & DISPATCH CONSOLE
           </span>
-          <span style={{ fontSize: '13px', color: '#94a3b8' }}>Dynamic Priority Score Ordering</span>
+          <span style={{ fontSize: '13px', color: 'var(--color-slate-600)' }}>Dynamic Priority Score Ordering</span>
         </div>
-        <h1 style={{ fontSize: '30px', fontWeight: '900', color: '#ffffff' }}>
+        <h1 style={{ fontSize: '30px', fontWeight: '900', color: 'var(--color-slate-900)' }}>
           Administrative Issue Triage & supervisory Override Table 🛠️
         </h1>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-          <p style={{ color: '#94a3b8', fontSize: '15px', margin: 0 }}>
+          <p style={{ color: 'var(--color-slate-600)', fontSize: '15px', margin: 0 }}>
             Real-time priority score sorting, 3-tier taxonomy, trust score verification, and resolution proof management
           </p>
           <button 
@@ -208,36 +207,37 @@ export const AdminIssuesPage: React.FC = () => {
       </div>
 
       {/* Filter Toolbar */}
-      <div style={{ backgroundColor: '#1e293b', borderRadius: '14px', border: '1px solid #334155', padding: '18px', marginBottom: '25px' }}>
+      <div style={{ backgroundColor: '#ffffff', borderRadius: '14px', border: '1px solid var(--color-slate-300)', padding: '18px', marginBottom: '25px' }}>
         <div style={{ display: 'flex', gap: '15px', flexWrap: 'wrap', alignItems: 'center' }}>
-          <div style={{ flex: '1 1 300px', display: 'flex', alignItems: 'center', backgroundColor: '#0f172a', border: '1px solid #334155', borderRadius: '8px', padding: '0 14px' }}>
-            <span style={{ marginRight: '10px', color: '#94a3b8' }}>🔍</span>
+          <div style={{ flex: '1 1 300px', display: 'flex', alignItems: 'center', backgroundColor: 'var(--color-slate-100)', border: '1px solid var(--color-slate-300)', borderRadius: '8px', padding: '0 14px' }}>
+            <span style={{ marginRight: '10px', color: 'var(--color-slate-600)' }}>🔍</span>
             <input
               type="text"
               placeholder="Search title, department, 3-tier taxonomy, or citizen..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              style={{ border: 'none', background: 'transparent', outline: 'none', width: '100%', padding: '12px 0', fontSize: '14px', color: '#ffffff' }}
+              style={{ border: 'none', background: 'transparent', outline: 'none', width: '100%', padding: '12px 0', fontSize: '14px', color: 'var(--color-slate-900)' }}
             />
           </div>
 
           <select
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
-            style={{ padding: '12px 14px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: '#ffffff', fontSize: '14px', outline: 'none', fontWeight: '600' }}
+            style={{ padding: '12px 14px', borderRadius: '8px', border: '1px solid var(--color-slate-300)', backgroundColor: 'var(--color-slate-100)', color: 'var(--color-slate-900)', fontSize: '14px', outline: 'none', fontWeight: '600' }}
           >
-            <option value="All">All 5 Civic Categories</option>
-            <option value="Sanitary & Public Hygiene">Sanitary & Public Hygiene</option>
-            <option value="Service Delivery Deficiencies">Service Delivery Deficiencies</option>
-            <option value="Administrative Delays and Maladministration">Administrative Delays and Maladministration</option>
-            <option value="Abuse of Power or Corruption">Abuse of Power or Corruption</option>
-            <option value="Systemic and Policy Issues">Systemic and Policy Issues</option>
+            <option value="All">All 6 Civic Categories</option>
+            <option value="SANITATION_HYGIENE">Sanitation & Hygiene</option>
+            <option value="SERVICE_DELIVERY">Service Delivery</option>
+            <option value="INFRASTRUCTURE_SAFETY">Infrastructure Safety</option>
+            <option value="ADMINISTRATIVE">Administrative</option>
+            <option value="CORRUPTION_ABUSE">Corruption & Abuse</option>
+            <option value="POLICY_SYSTEMIC">Policy & Systemic</option>
           </select>
 
           <select
             value={selectedStatus}
             onChange={(e) => setSelectedStatus(e.target.value)}
-            style={{ padding: '12px 14px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: '#ffffff', fontSize: '14px', outline: 'none', fontWeight: '600' }}
+            style={{ padding: '12px 14px', borderRadius: '8px', border: '1px solid var(--color-slate-300)', backgroundColor: 'var(--color-slate-100)', color: 'var(--color-slate-900)', fontSize: '14px', outline: 'none', fontWeight: '600' }}
           >
             <option value="All">All Statuses</option>
             <option value="Reported">Reported</option>
@@ -251,13 +251,13 @@ export const AdminIssuesPage: React.FC = () => {
       {/* Admin Table */}
       {loading ? (
         <div style={{ padding: '50px', textAlign: 'center' }}>
-          <span className="spinner" style={{ borderColor: 'rgba(56, 189, 248, 0.2)', borderTopColor: '#38bdf8' }} />
+          <span className="spinner" style={{ borderColor: 'rgba(56, 189, 248, 0.2)', borderTopColor: 'var(--color-primary)' }} />
         </div>
       ) : (
-        <div style={{ backgroundColor: '#1e293b', borderRadius: '16px', border: '1px solid #334155', overflowX: 'auto' }}>
+        <div style={{ backgroundColor: '#ffffff', borderRadius: '16px', border: '1px solid var(--color-slate-300)', overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
             <thead>
-              <tr style={{ backgroundColor: '#0f172a', borderBottom: '1px solid #334155', color: '#94a3b8', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+              <tr style={{ backgroundColor: 'var(--color-slate-100)', borderBottom: '1px solid var(--color-slate-300)', color: 'var(--color-slate-600)', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                 <th style={{ padding: '16px 20px' }}>Priority Score</th>
                 <th style={{ padding: '16px 20px' }}>Grievance &amp; 3-Tier Taxonomy</th>
                 <th style={{ padding: '16px 20px' }}>Category</th>
@@ -273,7 +273,7 @@ export const AdminIssuesPage: React.FC = () => {
                 const tScore = ((issue.trustScore || 0.95) * 100).toFixed(0);
 
                 return (
-                  <tr key={issue.id} style={{ borderBottom: '1px solid #334155', transition: 'background-color 0.2s ease' }}>
+                  <tr key={issue.id} style={{ borderBottom: '1px solid var(--color-slate-300)', transition: 'background-color 0.2s ease' }}>
                     <td style={{ padding: '16px 20px' }}>
                       <div
                         style={{
@@ -283,7 +283,7 @@ export const AdminIssuesPage: React.FC = () => {
                           fontWeight: '900',
                           fontSize: '13px',
                           backgroundColor: pScore >= 70 ? '#450a0a' : pScore >= 40 ? '#451a03' : '#0c4a6e',
-                          color: pScore >= 70 ? '#f87171' : pScore >= 40 ? '#fbbf24' : '#38bdf8',
+                          color: pScore >= 70 ? '#f87171' : pScore >= 40 ? '#fbbf24' : 'var(--color-primary)',
                           border: `1px solid ${pScore >= 70 ? '#991b1b' : pScore >= 40 ? '#78350f' : '#075985'}`,
                         }}
                       >
@@ -297,8 +297,8 @@ export const AdminIssuesPage: React.FC = () => {
                     </td>
 
                     <td style={{ padding: '16px 20px', maxWidth: '300px' }}>
-                      <div style={{ fontWeight: '700', color: '#ffffff', marginBottom: '4px', lineHeight: '1.4' }}>{issue.title}</div>
-                      <div style={{ fontSize: '12px', color: '#94a3b8' }}>
+                      <div style={{ fontWeight: '700', color: 'var(--color-slate-900)', marginBottom: '4px', lineHeight: '1.4' }}>{issue.title}</div>
+                      <div style={{ fontSize: '12px', color: 'var(--color-slate-600)' }}>
                         {issue.tier1 ? `${issue.tier1} → ${issue.tier2}` : `Submitted by ${issue.citizenName || 'Citizen'}`}
                       </div>
                     </td>
@@ -309,7 +309,7 @@ export const AdminIssuesPage: React.FC = () => {
 
                     <td style={{ padding: '16px 20px' }}>
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', alignItems: 'flex-start' }}>
-                        <span style={{ padding: '3px 8px', borderRadius: '10px', fontSize: '11px', fontWeight: '700', backgroundColor: '#0f172a', color: '#38bdf8', border: '1px solid #334155' }}>
+                        <span style={{ padding: '3px 8px', borderRadius: '10px', fontSize: '11px', fontWeight: '700', backgroundColor: 'var(--color-slate-100)', color: 'var(--color-primary)', border: '1px solid var(--color-slate-300)' }}>
                           🛡️ {tScore}% Trust
                         </span>
                         {issue.imageAuthenticity && (
@@ -333,7 +333,7 @@ export const AdminIssuesPage: React.FC = () => {
                       <StatusBadge status={issue.status} />
                     </td>
 
-                    <td style={{ padding: '16px 20px', fontSize: '13px', fontWeight: '600', color: '#38bdf8' }}>
+                    <td style={{ padding: '16px 20px', fontSize: '13px', fontWeight: '600', color: 'var(--color-primary)' }}>
                       {issue.assignedDepartment || issue.tier2 || 'Unassigned'}
                     </td>
 
@@ -341,8 +341,7 @@ export const AdminIssuesPage: React.FC = () => {
                       <button
                         onClick={() => openEditModal(issue)}
                         style={{
-                          backgroundColor: '#0284c7',
-                          color: '#ffffff',
+                          backgroundColor: 'var(--color-primary)', color: '#ffffff',
                           border: 'none',
                           borderRadius: '8px',
                           padding: '8px 16px',
@@ -364,12 +363,12 @@ export const AdminIssuesPage: React.FC = () => {
 
       {/* Inline Supervisory Override & Proof Modal */}
       {editingIssue && (
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(15, 23, 42, 0.8)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2000, padding: '20px' }}>
-          <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: '16px', maxWidth: '580px', width: '100%', padding: '30px', boxShadow: '0 20px 40px rgba(0,0,0,0.5)', color: '#ffffff' }}>
-            <h2 style={{ fontSize: '22px', fontWeight: '800', color: '#ffffff', marginBottom: '6px' }}>
+        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(255, 255, 255, 0.8)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2000, padding: '20px' }}>
+          <div style={{ background: '#ffffff', border: '1px solid var(--color-slate-300)', borderRadius: '16px', maxWidth: '580px', width: '100%', padding: '30px', boxShadow: '0 20px 40px rgba(0,0,0,0.5)', color: 'var(--color-slate-900)' }}>
+            <h2 style={{ fontSize: '22px', fontWeight: '800', color: 'var(--color-slate-900)', marginBottom: '6px' }}>
               Supervisory Override for Ticket #{editingIssue.id}
             </h2>
-            <p style={{ fontSize: '13px', color: '#94a3b8', marginBottom: '20px' }}>
+            <p style={{ fontSize: '13px', color: 'var(--color-slate-600)', marginBottom: '20px' }}>
               Override department routing, update priority levels, and mandate resolution proof.
             </p>
 
@@ -381,32 +380,32 @@ export const AdminIssuesPage: React.FC = () => {
 
             {/* Visual Verification Audit Box */}
             {editingIssue && editingIssue.imageAuthenticity && (
-              <div style={{ backgroundColor: '#0f172a', border: '1px solid #334155', borderRadius: '8px', padding: '14px', marginBottom: '16px' }}>
-                <h3 style={{ fontSize: '14px', fontWeight: '700', color: '#e2e8f0', margin: '0 0 10px 0' }}>📷 Visual Verification Audit</h3>
+              <div style={{ backgroundColor: 'var(--color-slate-100)', border: '1px solid var(--color-slate-300)', borderRadius: '8px', padding: '14px', marginBottom: '16px' }}>
+                <h3 style={{ fontSize: '14px', fontWeight: '700', color: 'var(--color-slate-800)', margin: '0 0 10px 0' }}>📷 Visual Verification Audit</h3>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', fontSize: '13px' }}>
-                  <div style={{ color: '#94a3b8' }}>Authenticity Score:</div>
+                  <div style={{ color: 'var(--color-slate-600)' }}>Authenticity Score:</div>
                   <div style={{ fontWeight: '700', color: editingIssue.imageAuthenticity.authenticityScore >= 80 ? '#6ee7b7' : '#fca5a5' }}>
                     {editingIssue.imageAuthenticity.authenticityScore}%
                   </div>
-                  <div style={{ color: '#94a3b8' }}>AI Generated:</div>
+                  <div style={{ color: 'var(--color-slate-600)' }}>AI Generated:</div>
                   <div style={{ fontWeight: '700', color: editingIssue.imageAuthenticity.isAiGenerated ? '#fca5a5' : '#e2e8f0' }}>
                     {editingIssue.imageAuthenticity.isAiGenerated ? 'Yes (Suspected)' : 'No'}
                   </div>
-                  <div style={{ color: '#94a3b8' }}>Web Duplicate:</div>
+                  <div style={{ color: 'var(--color-slate-600)' }}>Web Duplicate:</div>
                   <div style={{ fontWeight: '700', color: editingIssue.imageAuthenticity.isWebDuplicate ? '#fca5a5' : '#e2e8f0' }}>
                     {editingIssue.imageAuthenticity.isWebDuplicate ? 'Yes (Suspected)' : 'No'}
                   </div>
-                  <div style={{ color: '#94a3b8' }}>Metadata Status:</div>
+                  <div style={{ color: 'var(--color-slate-600)' }}>Metadata Status:</div>
                   <div style={{ fontWeight: '700', color: editingIssue.imageAuthenticity.hasExifData ? '#6ee7b7' : '#fcd34d' }}>
                     {editingIssue.imageAuthenticity.hasExifData ? 'Verified (EXIF)' : 'Missing'}
                   </div>
                 </div>
                 {editingIssue.imageAuthenticity.flags && editingIssue.imageAuthenticity.flags.length > 0 && (
                   <div style={{ marginTop: '10px', paddingTop: '10px', borderTop: '1px solid #1e293b' }}>
-                    <div style={{ fontSize: '12px', color: '#94a3b8', marginBottom: '4px' }}>Active Flags:</div>
+                    <div style={{ fontSize: '12px', color: 'var(--color-slate-600)', marginBottom: '4px' }}>Active Flags:</div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
                       {editingIssue.imageAuthenticity.flags.map(flag => (
-                        <span key={flag} style={{ padding: '2px 6px', background: '#334155', borderRadius: '4px', fontSize: '11px', color: '#e2e8f0', fontWeight: '600' }}>
+                        <span key={flag} style={{ padding: '2px 6px', background: '#334155', borderRadius: '4px', fontSize: '11px', color: 'var(--color-slate-800)', fontWeight: '600' }}>
                           {flag}
                         </span>
                       ))}
@@ -417,26 +416,52 @@ export const AdminIssuesPage: React.FC = () => {
             )}
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '24px' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', color: '#cbd5e1', marginBottom: '6px' }}>Status Transition:</label>
-                <select
-                  value={editStatus}
-                  onChange={(e) => setEditStatus(e.target.value as IssueStatus)}
-                  style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: '#ffffff', fontSize: '14px', outline: 'none' }}
+              <div style={{ position: 'relative' }}>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', color: 'var(--color-slate-700)', marginBottom: '6px' }}>Status Transition:</label>
+                <div 
+                  onClick={() => setIsStatusDropdownOpen(!isStatusDropdownOpen)}
+                  style={{ width: '100%', padding: '12px 14px', borderRadius: '8px', border: '1px solid var(--color-slate-300)', backgroundColor: 'var(--color-slate-100)', color: 'var(--color-slate-900)', fontSize: '14px', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', transition: 'all 0.2s', outline: isStatusDropdownOpen ? '2px solid var(--color-primary)' : 'none' }}
                 >
-                  <option value="Reported">Reported</option>
-                  <option value="In Progress">In Progress</option>
-                  <option value="Resolved">Resolved (Requires Proof Upload)</option>
-                  <option value="Rejected">Rejected</option>
-                </select>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span style={{ fontWeight: '600' }}>
+                      {editStatus === 'In Progress' && editingIssue?.status === 'Pending Verification' ? 'Needs Rework' : editStatus}
+                    </span>
+                  </div>
+                  <span style={{ fontSize: '12px', color: 'var(--color-slate-600)', transform: isStatusDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s' }}>▼</span>
+                </div>
+                
+                {isStatusDropdownOpen && (
+                  <div style={{ position: 'absolute', top: '100%', left: 0, right: 0, marginTop: '8px', backgroundColor: '#ffffff', border: '1px solid var(--color-slate-300)', borderRadius: '8px', zIndex: 10, overflow: 'hidden', boxShadow: '0 10px 25px rgba(0,0,0,0.5)' }}>
+                    {[
+                      { value: 'Reported', label: 'Reported', desc: 'Initial state' },
+                      { value: 'In Progress', label: editingIssue?.status === 'Pending Verification' ? 'Needs Rework' : 'In Progress', desc: editingIssue?.status === 'Pending Verification' ? 'Reject proof and send back to staff' : 'Actively being worked on' },
+                      { value: 'Resolved', label: 'Resolved', desc: 'Completed and verified' },
+                      { value: 'Rejected', label: 'Rejected', desc: 'Invalid or unactionable issue' }
+                    ].map(option => (
+                      <div 
+                        key={option.value}
+                        onClick={() => { setEditStatus(option.value as IssueStatus); setIsStatusDropdownOpen(false); }}
+                        style={{ padding: '12px 14px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '12px', borderBottom: '1px solid var(--color-slate-300)', backgroundColor: editStatus === option.value ? '#0f172a' : 'transparent', transition: 'background-color 0.2s' }}
+                        onMouseOver={(e) => e.currentTarget.style.backgroundColor = '#0f172a'}
+                        onMouseOut={(e) => e.currentTarget.style.backgroundColor = editStatus === option.value ? '#0f172a' : 'transparent'}
+                      >
+                        <div style={{ display: 'flex', flexDirection: 'column' }}>
+                          <span style={{ color: '#f8fafc', fontWeight: '600', fontSize: '14px' }}>{option.label}</span>
+                          <span style={{ color: 'var(--color-slate-600)', fontSize: '11px', marginTop: '2px' }}>{option.desc}</span>
+                        </div>
+                        {editStatus === option.value && <span style={{ marginLeft: 'auto', color: 'var(--color-primary)', fontSize: '16px', fontWeight: 'bold' }}>✓</span>}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', color: '#cbd5e1', marginBottom: '6px' }}>Priority Level Override:</label>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', color: 'var(--color-slate-700)', marginBottom: '6px' }}>Priority Level Override:</label>
                 <select
                   value={editPriority}
                   onChange={(e) => setEditPriority(e.target.value as PriorityLevel)}
-                  style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: '#ffffff', fontSize: '14px', outline: 'none' }}
+                  style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid var(--color-slate-300)', backgroundColor: 'var(--color-slate-100)', color: 'var(--color-slate-900)', fontSize: '14px', outline: 'none' }}
                 >
                   <option value="Low">Low</option>
                   <option value="Medium">Medium</option>
@@ -445,54 +470,64 @@ export const AdminIssuesPage: React.FC = () => {
                 </select>
               </div>
 
-              <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', color: '#cbd5e1', marginBottom: '6px' }}>Reassign Target Department:</label>
-                <input
-                  type="text"
-                  value={editDepartment}
-                  onChange={(e) => setEditDepartment(e.target.value)}
-                  placeholder="e.g. Sanitation Board or Public Works Dept"
-                  style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: '#ffffff', fontSize: '14px', boxSizing: 'border-box', outline: 'none' }}
-                />
-              </div>
+
+
+              {editingIssue?.resolutionProof?.notes && (
+                <div>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', color: 'var(--color-slate-700)', marginBottom: '6px' }}>
+                    Staff's Proof Submission Message
+                  </label>
+                  <div style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid var(--color-slate-300)', backgroundColor: '#ffffff', color: 'var(--color-slate-600)', fontSize: '14px', boxSizing: 'border-box', fontStyle: 'italic' }}>
+                    {editingIssue.resolutionProof.notes}
+                  </div>
+                </div>
+              )}
+
+              {editProofPhoto && (
+                <div>
+                  <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', color: 'var(--color-slate-700)', marginBottom: '6px' }}>
+                    Uploaded Proof Photo
+                  </label>
+                  <div style={{ padding: '12px', borderRadius: '8px', border: '1px solid var(--color-slate-300)', backgroundColor: 'var(--color-slate-100)', display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <span style={{ fontSize: '24px' }}>🖼️</span>
+                    <div style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '13px', color: 'var(--color-slate-800)', fontWeight: '600' }}>
+                      {editProofPhoto.split('/').pop() || 'Proof Document'}
+                    </div>
+                    <a 
+                      href={editProofPhoto.startsWith('http') || editProofPhoto.startsWith('data:') ? editProofPhoto : `http://localhost:5000${editProofPhoto}`}
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      style={{ padding: '6px 12px', backgroundColor: 'var(--color-primary)', color: '#0f172a', textDecoration: 'none', borderRadius: '6px', fontSize: '12px', fontWeight: 'bold', transition: 'background-color 0.2s' }}
+                    >
+                      Open Image
+                    </a>
+                  </div>
+                </div>
+              )}
 
               <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', color: '#cbd5e1', marginBottom: '6px' }}>
-                  Official Resolution Details &amp; Action Taken {editStatus === 'Resolved' && '*'}
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', color: 'var(--color-slate-700)', marginBottom: '6px' }}>
+                  {editStatus === 'In Progress' && editingIssue?.status === 'Pending Verification' 
+                    ? 'Rework Message (Required) *' 
+                    : `Official Resolution Details & Action Taken ${editStatus === 'Resolved' ? '*' : ''}`}
                 </label>
                 <textarea
                   value={editNotes}
                   onChange={(e) => setEditNotes(e.target.value)}
-                  placeholder="Provide official inspection details, work completion remarks..."
+                  placeholder={editStatus === 'In Progress' && editingIssue?.status === 'Pending Verification' ? "Explain why the proof was rejected and what needs to be fixed..." : "Provide official inspection details, work completion remarks..."}
                   rows={3}
-                  style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: '#ffffff', fontSize: '14px', boxSizing: 'border-box', fontFamily: 'inherit', outline: 'none' }}
+                  style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid var(--color-slate-300)', backgroundColor: 'var(--color-slate-100)', color: 'var(--color-slate-900)', fontSize: '14px', boxSizing: 'border-box', fontFamily: 'inherit', outline: 'none' }}
                 />
               </div>
 
-              {/* Resolution Completion Proof Upload */}
-              <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', color: '#cbd5e1', marginBottom: '6px' }}>
-                  Mandated Completion Proof Photo {editStatus === 'Resolved' && '*'}
-                </label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleProofPhotoUpload}
-                  style={{ display: 'block', width: '100%', color: '#94a3b8', fontSize: '13px' }}
-                />
-                {editProofPhoto && (
-                  <div style={{ marginTop: '10px', borderRadius: '8px', overflow: 'hidden', maxHeight: '120px', border: '1px solid #334155' }}>
-                    <img src={editProofPhoto} alt="Resolution Proof" style={{ width: '100%', objectFit: 'cover' }} />
-                  </div>
-                )}
-              </div>
+
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
               <button
                 type="button"
                 onClick={() => setEditingIssue(null)}
-                style={{ padding: '12px 20px', borderRadius: '8px', border: '1px solid #334155', background: '#0f172a', color: '#94a3b8', cursor: 'pointer', fontWeight: '600' }}
+                style={{ padding: '12px 20px', borderRadius: '8px', border: '1px solid var(--color-slate-300)', background: 'var(--color-slate-100)', color: 'var(--color-slate-600)', cursor: 'pointer', fontWeight: '600' }}
               >
                 Cancel
               </button>
@@ -503,7 +538,7 @@ export const AdminIssuesPage: React.FC = () => {
                 className="btn-primary"
                 style={{ padding: '12px 24px', fontSize: '14px' }}
               >
-                {saveLoading ? <span className="spinner" /> : 'Save Triage &amp; Dispatch'}
+                {saveLoading ? <span className="spinner" /> : (editStatus === 'In Progress' && editingIssue?.status === 'Pending Verification' ? 'Submit Rework Request' : 'Save Triage & Dispatch')}
               </button>
             </div>
           </div>
@@ -512,22 +547,22 @@ export const AdminIssuesPage: React.FC = () => {
 
       {/* Export Report Modal */}
       {showExportModal && (
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(15, 23, 42, 0.8)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2000, padding: '20px' }}>
-          <div style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: '16px', maxWidth: '480px', width: '100%', padding: '30px', boxShadow: '0 20px 40px rgba(0,0,0,0.5)', color: '#ffffff' }}>
-            <h2 style={{ fontSize: '22px', fontWeight: '800', color: '#ffffff', marginBottom: '6px' }}>
+        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(255, 255, 255, 0.8)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2000, padding: '20px' }}>
+          <div style={{ background: '#ffffff', border: '1px solid var(--color-slate-300)', borderRadius: '16px', maxWidth: '480px', width: '100%', padding: '30px', boxShadow: '0 20px 40px rgba(0,0,0,0.5)', color: 'var(--color-slate-900)' }}>
+            <h2 style={{ fontSize: '22px', fontWeight: '800', color: 'var(--color-slate-900)', marginBottom: '6px' }}>
               Export Transparency Report 📄
             </h2>
-            <p style={{ fontSize: '13px', color: '#94a3b8', marginBottom: '20px' }}>
+            <p style={{ fontSize: '13px', color: 'var(--color-slate-600)', marginBottom: '20px' }}>
               Generate a PDF summary of civic issues for higher authority review.
             </p>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '24px' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', color: '#cbd5e1', marginBottom: '6px' }}>Time Range:</label>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', color: 'var(--color-slate-700)', marginBottom: '6px' }}>Time Range:</label>
                 <select
                   value={exportDateRange}
                   onChange={(e) => setExportDateRange(e.target.value)}
-                  style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: '#ffffff', fontSize: '14px', outline: 'none' }}
+                  style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid var(--color-slate-300)', backgroundColor: 'var(--color-slate-100)', color: 'var(--color-slate-900)', fontSize: '14px', outline: 'none' }}
                 >
                   <option value="All">All Time</option>
                   <option value="7days">Last 7 Days</option>
@@ -536,11 +571,11 @@ export const AdminIssuesPage: React.FC = () => {
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', color: '#cbd5e1', marginBottom: '6px' }}>Department Filter:</label>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', color: 'var(--color-slate-700)', marginBottom: '6px' }}>Department Filter:</label>
                 <select
                   value={exportDepartment}
                   onChange={(e) => setExportDepartment(e.target.value)}
-                  style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: '#ffffff', fontSize: '14px', outline: 'none' }}
+                  style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid var(--color-slate-300)', backgroundColor: 'var(--color-slate-100)', color: 'var(--color-slate-900)', fontSize: '14px', outline: 'none' }}
                 >
                   <option value="All">All Departments</option>
                   <option value="Sanitation Board">Sanitation Board</option>
@@ -550,11 +585,11 @@ export const AdminIssuesPage: React.FC = () => {
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', color: '#cbd5e1', marginBottom: '6px' }}>Status Filter:</label>
+                <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', color: 'var(--color-slate-700)', marginBottom: '6px' }}>Status Filter:</label>
                 <select
                   value={exportStatus}
                   onChange={(e) => setExportStatus(e.target.value)}
-                  style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#0f172a', color: '#ffffff', fontSize: '14px', outline: 'none' }}
+                  style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid var(--color-slate-300)', backgroundColor: 'var(--color-slate-100)', color: 'var(--color-slate-900)', fontSize: '14px', outline: 'none' }}
                 >
                   <option value="All">All Statuses</option>
                   <option value="Resolved">Resolved Issues Only</option>
@@ -568,7 +603,7 @@ export const AdminIssuesPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowExportModal(false)}
-                style={{ padding: '12px 20px', borderRadius: '8px', border: '1px solid #334155', background: '#0f172a', color: '#94a3b8', cursor: 'pointer', fontWeight: '600' }}
+                style={{ padding: '12px 20px', borderRadius: '8px', border: '1px solid var(--color-slate-300)', background: 'var(--color-slate-100)', color: 'var(--color-slate-600)', cursor: 'pointer', fontWeight: '600' }}
               >
                 Cancel
               </button>

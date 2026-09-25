@@ -12,6 +12,15 @@ export const IssueDetailPage: React.FC = () => {
   const [newComment, setNewComment] = useState('');
   const [commentSubmitting, setCommentSubmitting] = useState(false);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [timeTick, setTimeTick] = useState(0);
+
+  // Dynamic SLA Timer Tick
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setTimeTick(t => t + 1);
+    }, 60000); // Update every minute
+    return () => clearInterval(interval);
+  }, []);
 
   // Proof of resolution state
   const [proofFile, setProofFile] = useState<File | null>(null);
@@ -21,6 +30,10 @@ export const IssueDetailPage: React.FC = () => {
   // Verification state
   const [verificationComments, setVerificationComments] = useState('');
   const [verificationSubmitting, setVerificationSubmitting] = useState(false);
+
+  // Escalation state
+  const [escalationReason, setEscalationReason] = useState('');
+  const [escalationSubmitting, setEscalationSubmitting] = useState(false);
 
   const navigate = useNavigate();
 
@@ -44,11 +57,27 @@ export const IssueDetailPage: React.FC = () => {
     setLoading(false);
   };
 
+  const handleEscalate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!issue || !escalationReason.trim()) return;
+
+    setEscalationSubmitting(true);
+    const res = await apiService.escalateIssue(issue.id, escalationReason.trim());
+    if (res.success && res.data) {
+      setIssue(res.data);
+      setEscalationReason('');
+      alert('Issue escalated to supervisor successfully.');
+    } else {
+      alert(res.error || 'Failed to escalate issue');
+    }
+    setEscalationSubmitting(false);
+  };
+
   const handleUpvote = async () => {
     if (!issue) return;
     const res = await apiService.upvoteIssue(issue.id);
     if (res.success && res.data) {
-      setIssue(res.data);
+      setIssue({ ...issue, ...res.data });
     }
   };
 
@@ -252,13 +281,42 @@ export const IssueDetailPage: React.FC = () => {
           </form>
         )}
 
+        {/* Staff Escalation Form */}
+        {isStaff && issue.status !== 'Resolved' && currentUser?.staffTier === 1 && issue.sla?.escalationLevel === 0 && (
+          <form onSubmit={handleEscalate} style={{ background: 'var(--color-warning-light)', padding: '1rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-warning)', marginBottom: '1.5rem' }}>
+            <h4 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-warning-dark)', marginBottom: '0.5rem' }}>⚠ Escalate to Supervisor</h4>
+            <p style={{ fontSize: '0.75rem', color: 'var(--color-slate-700)', marginBottom: '1rem' }}>
+              If this issue requires higher authority approval or resources beyond your capacity, you can escalate it to your direct supervisor.
+            </p>
+            <div className="form-group mb-2">
+              <textarea
+                placeholder="Reason for escalation..."
+                value={escalationReason}
+                onChange={(e) => setEscalationReason(e.target.value)}
+                className="form-input"
+                rows={2}
+                required
+              />
+            </div>
+            <button type="submit" disabled={escalationSubmitting} className="btn-primary w-full" style={{ background: 'var(--color-warning-dark)', borderColor: 'var(--color-warning-dark)' }}>
+              {escalationSubmitting ? 'Escalating...' : 'Escalate Issue'}
+            </button>
+          </form>
+        )}
+
         {/* Resolution Details & Upvote */}
         <div className="d-flex justify-between align-center flex-wrap gap-4" style={{ paddingTop: '1rem', borderTop: '1px solid var(--color-slate-200)' }}>
           <div>
             <span style={{ fontSize: '0.875rem', color: 'var(--color-slate-500)', display: 'block' }}>
               Department: <strong style={{ color: 'var(--color-primary)' }}>{issue.assignedDepartment || 'Pending'}</strong>
             </span>
-            <span style={{ fontSize: '0.75rem', color: 'var(--color-slate-400)' }}>
+            {issue.assignedStaffName && (
+              <span style={{ fontSize: '0.875rem', color: 'var(--color-slate-500)', display: 'block', marginTop: '0.25rem' }}>
+                Assigned Officer: <strong style={{ color: 'var(--color-slate-900)' }}>{issue.assignedStaffName}</strong>
+                {issue.assignedStaffPhone && ` (${issue.assignedStaffPhone})`}
+              </span>
+            )}
+            <span style={{ fontSize: '0.75rem', color: 'var(--color-slate-400)', display: 'block', marginTop: '0.25rem' }}>
               Reported on: {new Date(issue.createdAt).toLocaleString()}
             </span>
           </div>
@@ -377,14 +435,14 @@ export const IssueDetailPage: React.FC = () => {
       {/* Audit Timeline */}
       <div className="glass-card mb-4">
         <h3 style={{ fontSize: '1.125rem', fontWeight: 700, color: 'var(--color-slate-900)', marginBottom: '1.25rem' }}>
-          Audit Timeline
+          Interaction History & Audit Timeline
         </h3>
         
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', position: 'relative', paddingLeft: '16px' }}>
           {/* Vertical line connecting timeline items */}
           <div style={{ position: 'absolute', left: '21px', top: '10px', bottom: '10px', width: '2px', background: 'var(--color-slate-200)', zIndex: 0 }}></div>
           
-          {/* Step 1: Reported */}
+          {/* Step 1: Always show Issue Reported */}
           <div style={{ display: 'flex', gap: '12px', position: 'relative', zIndex: 1 }}>
             <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: 'var(--color-primary)', border: '2px solid #fff', marginTop: '4px', flexShrink: 0, boxShadow: '0 0 0 2px var(--color-primary)' }}></div>
             <div>
@@ -394,40 +452,70 @@ export const IssueDetailPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Step 2: Assigned */}
-          {issue.assignedAt && (
-            <div style={{ display: 'flex', gap: '12px', position: 'relative', zIndex: 1 }}>
-              <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: 'var(--color-warning-dark)', border: '2px solid #fff', marginTop: '4px', flexShrink: 0, boxShadow: '0 0 0 2px var(--color-warning-dark)' }}></div>
-              <div>
-                <h4 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-slate-900)', margin: 0 }}>Assigned to Department</h4>
-                <p style={{ fontSize: '0.75rem', color: 'var(--color-slate-500)', margin: '2px 0 0 0' }}>{new Date(issue.assignedAt).toLocaleString()}</p>
-                <p style={{ fontSize: '0.875rem', color: 'var(--color-slate-700)', margin: '4px 0 0 0' }}>Assigned to {issue.assignedDepartment}</p>
-              </div>
-            </div>
-          )}
+          {/* Map through dynamic Interaction History */}
+          {issue.interactionHistory && issue.interactionHistory.length > 0 ? (
+            issue.interactionHistory.map((interaction, index) => {
+              const isRejection = interaction.action.includes('Reject') || interaction.action.includes('Rework');
+              const isVerification = interaction.action.includes('Verified') || interaction.action.includes('Resolved');
+              const isStaff = interaction.actorRole === 'staff';
+              
+              let dotColor = 'var(--color-slate-400)';
+              if (isRejection) dotColor = 'var(--color-danger)';
+              else if (isVerification) dotColor = 'var(--color-slate-900)';
+              else if (isStaff) dotColor = 'var(--color-success)';
+              else dotColor = 'var(--color-warning-dark)';
 
-          {/* Step 3: Work Done (Proof Submitted) */}
-          {issue.resolutionProof?.submittedAt && (
-            <div style={{ display: 'flex', gap: '12px', position: 'relative', zIndex: 1 }}>
-              <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: 'var(--color-success)', border: '2px solid #fff', marginTop: '4px', flexShrink: 0, boxShadow: '0 0 0 2px var(--color-success)' }}></div>
-              <div>
-                <h4 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-slate-900)', margin: 0 }}>Field Work Completed</h4>
-                <p style={{ fontSize: '0.75rem', color: 'var(--color-slate-500)', margin: '2px 0 0 0' }}>{new Date(issue.resolutionProof.submittedAt).toLocaleString()}</p>
-                <p style={{ fontSize: '0.875rem', color: 'var(--color-slate-700)', margin: '4px 0 0 0' }}>Proof submitted by staff</p>
-              </div>
-            </div>
-          )}
-
-          {/* Step 4: Verified and Closed */}
-          {issue.resolvedAt && (
-            <div style={{ display: 'flex', gap: '12px', position: 'relative', zIndex: 1 }}>
-              <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: 'var(--color-slate-900)', border: '2px solid #fff', marginTop: '4px', flexShrink: 0, boxShadow: '0 0 0 2px var(--color-slate-900)' }}></div>
-              <div>
-                <h4 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-slate-900)', margin: 0 }}>Verified & Closed</h4>
-                <p style={{ fontSize: '0.75rem', color: 'var(--color-slate-500)', margin: '2px 0 0 0' }}>{new Date(issue.resolvedAt).toLocaleString()}</p>
-                <p style={{ fontSize: '0.875rem', color: 'var(--color-slate-700)', margin: '4px 0 0 0' }}>Issue resolved successfully</p>
-              </div>
-            </div>
+              return (
+                <div key={interaction.id || index} style={{ display: 'flex', gap: '12px', position: 'relative', zIndex: 1 }}>
+                  <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: dotColor, border: '2px solid #fff', marginTop: '4px', flexShrink: 0, boxShadow: `0 0 0 2px ${dotColor}` }}></div>
+                  <div style={{ flex: 1 }}>
+                    <h4 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-slate-900)', margin: 0 }}>{interaction.action}</h4>
+                    <p style={{ fontSize: '0.75rem', color: 'var(--color-slate-500)', margin: '2px 0 0 0' }}>
+                      {new Date(interaction.timestamp).toLocaleString()} • By {interaction.actorName} ({interaction.actorRole})
+                    </p>
+                    {interaction.message && (
+                      <div style={{ marginTop: '6px', padding: '8px', background: 'var(--color-slate-50)', borderRadius: '4px', borderLeft: `3px solid ${dotColor}` }}>
+                        <p style={{ fontSize: '0.875rem', color: 'var(--color-slate-700)', margin: 0 }}>{interaction.message}</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })
+          ) : (
+             /* Fallback for legacy issues without interaction history */
+             <>
+              {issue.assignedAt && (
+                <div style={{ display: 'flex', gap: '12px', position: 'relative', zIndex: 1 }}>
+                  <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: 'var(--color-warning-dark)', border: '2px solid #fff', marginTop: '4px', flexShrink: 0, boxShadow: '0 0 0 2px var(--color-warning-dark)' }}></div>
+                  <div>
+                    <h4 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-slate-900)', margin: 0 }}>Assigned to Department</h4>
+                    <p style={{ fontSize: '0.75rem', color: 'var(--color-slate-500)', margin: '2px 0 0 0' }}>{new Date(issue.assignedAt).toLocaleString()}</p>
+                    <p style={{ fontSize: '0.875rem', color: 'var(--color-slate-700)', margin: '4px 0 0 0' }}>Assigned to {issue.assignedDepartment}</p>
+                  </div>
+                </div>
+              )}
+              {issue.resolutionProof?.submittedAt && (
+                <div style={{ display: 'flex', gap: '12px', position: 'relative', zIndex: 1 }}>
+                  <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: 'var(--color-success)', border: '2px solid #fff', marginTop: '4px', flexShrink: 0, boxShadow: '0 0 0 2px var(--color-success)' }}></div>
+                  <div>
+                    <h4 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-slate-900)', margin: 0 }}>Field Work Completed</h4>
+                    <p style={{ fontSize: '0.75rem', color: 'var(--color-slate-500)', margin: '2px 0 0 0' }}>{new Date(issue.resolutionProof.submittedAt).toLocaleString()}</p>
+                    <p style={{ fontSize: '0.875rem', color: 'var(--color-slate-700)', margin: '4px 0 0 0' }}>Proof submitted by staff</p>
+                  </div>
+                </div>
+              )}
+              {issue.resolvedAt && (
+                <div style={{ display: 'flex', gap: '12px', position: 'relative', zIndex: 1 }}>
+                  <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: 'var(--color-slate-900)', border: '2px solid #fff', marginTop: '4px', flexShrink: 0, boxShadow: '0 0 0 2px var(--color-slate-900)' }}></div>
+                  <div>
+                    <h4 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-slate-900)', margin: 0 }}>Verified & Closed</h4>
+                    <p style={{ fontSize: '0.75rem', color: 'var(--color-slate-500)', margin: '2px 0 0 0' }}>{new Date(issue.resolvedAt).toLocaleString()}</p>
+                    <p style={{ fontSize: '0.875rem', color: 'var(--color-slate-700)', margin: '4px 0 0 0' }}>Issue resolved successfully</p>
+                  </div>
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>

@@ -23,10 +23,13 @@ const createReport = async (req, res, next) => {
 
     const { title, description, category: inputCategory, priority: inputPriority, longitude, latitude, address, audioTranscript } = req.body;
 
-    // AI Categorization step via DistilBERT NLP classifier
-    const nlpResult = AiCategorizationService.classifyIssue({ title, description, audioTranscript });
-    const finalCategory = inputCategory || nlpResult.predictedCategory;
-    const finalPriority = inputPriority || nlpResult.priority;
+    // AI / Hybrid Categorization
+    let finalCategory = inputCategory;
+    if (!finalCategory) {
+      const mlClassification = AiCategorizationService.classifyIssue(title, description);
+      finalCategory = mlClassification.category || 'INFRASTRUCTURE_SAFETY'; // Fallback if engine fails
+    }
+    const finalPriority = inputPriority || 'Medium';
 
     // Delegate to the new ReportService which handles Trust Score and AI Pipeline + Clustering
     const reportData = {
@@ -41,11 +44,11 @@ const createReport = async (req, res, next) => {
         address
       },
       photos: req.processedFiles || [],
-      // Initial defaults from NLP
-      tier1: nlpResult.tier1,
-      tier2: nlpResult.tier2,
-      tier3: nlpResult.tier3,
-      priorityScore: nlpResult.priorityScore,
+      // Removed mock AI routing tiers
+      tier1: undefined,
+      tier2: undefined,
+      tier3: undefined,
+      priorityScore: 50,
       // Mock flags for testing if passed by frontend
       mockAiGenerated: req.body.mockAiGenerated === 'true' || req.body.mockAiGenerated === true,
       mockStockPhoto: req.body.mockStockPhoto === 'true' || req.body.mockStockPhoto === true,
@@ -162,7 +165,7 @@ const getReports = async (req, res, next) => {
     // Execute query
     const reports = await Report.find(filter)
       .populate('citizenId', 'name email')
-      .populate('assignedStaffId', 'name staffId department')
+      .populate('assignedStaffId', 'name staffId department phone')
       .populate('staffComments.staffId', 'name staffId')
       .sort(sort)
       .skip(skip)
@@ -192,7 +195,7 @@ const getReport = async (req, res, next) => {
   try {
     const report = await Report.findById(req.params.id)
       .populate('citizenId', 'name email')
-      .populate('assignedStaffId', 'name staffId department')
+      .populate('assignedStaffId', 'name staffId department phone')
       .populate('staffComments.staffId', 'name staffId');
 
     if (!report) {
@@ -329,6 +332,15 @@ const updateReportStatus = async (req, res, next) => {
       report.resolvedAt = new Date();
       report.actualResolutionDate = new Date();
     }
+
+    report.interactionHistory.push({
+      actorRole: req.user.role,
+      actorId: req.user.id,
+      actorName: req.user.name || 'Admin',
+      action: `Status updated to ${status || report.status}`,
+      message: notes || '',
+      timestamp: new Date()
+    });
 
     await report.save();
     
@@ -495,8 +507,14 @@ const submitResolutionProof = async (req, res, next) => {
        return res.status(403).json({ success: false, message: 'Not authorized to submit proof for this report' });
     }
 
-    if (report.status !== 'In Progress' && report.status !== 'Assigned') {
-      return res.status(400).json({ success: false, message: 'Can only submit proof for active reports' });
+    if (report.status !== 'In Progress' && report.status !== 'Assigned' && report.status !== 'Submitted') {
+      return res.status(400).json({ success: false, message: 'Can only submit proof for active or submitted reports' });
+    }
+
+    // Auto-assign to the staff member if it's currently unassigned
+    if (!report.assignedStaffId) {
+      report.assignedStaffId = req.user.id;
+      report.assignedAt = new Date();
     }
 
     let photoUrl = '';
@@ -511,6 +529,15 @@ const submitResolutionProof = async (req, res, next) => {
       submittedAt: new Date(),
       submittedBy: req.user.id
     };
+
+    report.interactionHistory.push({
+      actorRole: req.user.role,
+      actorId: req.user.id,
+      actorName: req.user.name || 'Staff Member',
+      action: 'Proof Submitted',
+      message: notes || '',
+      timestamp: new Date()
+    });
 
     await report.save();
     logger.info(`Resolution proof submitted for report: ${report.reportId}`);
@@ -577,6 +604,15 @@ const verifyResolution = async (req, res, next) => {
     } else {
       report.status = 'In Progress'; // Send back to staff
     }
+
+    report.interactionHistory.push({
+      actorRole: req.user.role,
+      actorId: req.user.id,
+      actorName: req.user.name || 'Admin',
+      action: status === 'Verified' ? 'Proof Verified' : 'Proof Rejected',
+      message: comments || '',
+      timestamp: new Date()
+    });
 
     await report.save();
     logger.info(`Resolution verified (${status}) for report: ${report.reportId}`);
@@ -721,6 +757,91 @@ const upvoteReport = async (req, res, next) => {
   }
 };
 
+// @desc    Manually escalate a report
+// @route   POST /api/reports/:id/escalate
+// @access  Private (Staff)
+const escalateReport = async (req, res, next) => {
+  try {
+    const report = await Report.findById(req.params.id);
+    if (!report) {
+      return res.status(404).json({ success: false, message: 'Report not found' });
+    }
+
+    if (req.user.role !== 'staff') {
+      return res.status(403).json({ success: false, message: 'Only staff can escalate reports' });
+    }
+
+    const { reason } = req.body;
+
+    report.sla.escalationLevel = 1;
+    if (req.user.supervisorId) {
+      report.supervisorId = req.user.supervisorId;
+    }
+
+    // Record interaction
+    report.interactionHistory.push({
+      actorRole: 'staff',
+      actorId: req.user.id,
+      actorName: req.user.name,
+      action: 'Escalated to Supervisor',
+      message: reason || 'Manual escalation by field staff'
+    });
+
+    await report.save();
+
+    res.json({
+      success: true,
+      message: 'Report escalated successfully',
+      report
+    });
+  } catch (error) {
+    logger.error(`Escalate report error: ${error.message}`);
+    next(error);
+  }
+};
+
+// @desc    Get escalations for supervisor
+// @route   GET /api/reports/escalations
+// @access  Private (Staff - Tier 2 / Admin)
+const getEscalations = async (req, res, next) => {
+  try {
+    // We assume staffTier is set on req.user. If it's not populated on login, we fetch the user to be safe.
+    const user = await User.findById(req.user.id);
+    if (user.role !== 'admin' && !(user.role === 'staff' && user.staffTier === 2)) {
+      return res.status(403).json({ success: false, message: 'Only supervisors and admins can access escalations' });
+    }
+
+    const filter = { 'sla.escalationLevel': { $gt: 0 } };
+    
+    if (user.role !== 'admin') {
+      // Find staff who report to this supervisor
+      const subordinates = await User.find({ supervisorId: user.id }).select('_id');
+      const subIds = subordinates.map(s => s._id);
+      
+      filter.$or = [
+        { supervisorId: user.id },
+        { assignedStaffId: { $in: subIds } }
+      ];
+    }
+
+    const reports = await Report.find(filter)
+      .populate('citizenId', 'name email')
+      .populate('assignedStaffId', 'name staffId department phone')
+      .populate('supervisorId', 'name department')
+      .sort({ 'sla.escalationLevel': -1, createdAt: -1 });
+
+    res.json({
+      success: true,
+      count: reports.length,
+      data: reports,
+      reports
+    });
+  } catch (error) {
+    logger.error(`Get escalations error: ${error.message}`);
+    next(error);
+  }
+};
+
 module.exports = {
   createReport,
   getReports,
@@ -732,5 +853,7 @@ module.exports = {
   verifyResolution,
   updateReportStatus,
   getNearbyReports,
-  upvoteReport
+  upvoteReport,
+  escalateReport,
+  getEscalations
 };

@@ -160,3 +160,5 @@ logs/
 *.log
 coverage/
 .nyc_output/
+dataset/
+*.pdf

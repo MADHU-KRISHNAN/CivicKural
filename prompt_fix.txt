@@ -1,0 +1,509 @@
+# HYBRID CIVIC GRIEVANCE CLASSIFICATION SYSTEM
+
+We currently have a DistilBERT model trained on genuine Chicago 311 data.
+
+The current dataset legitimately supports only:
+
+1. SANITATION_HYGIENE
+2. SERVICE_DELIVERY
+3. INFRASTRUCTURE_SAFETY
+
+The remaining platform categories do not have sufficient legitimate training data:
+
+4. ADMINISTRATIVE
+5. CORRUPTION_ABUSE
+6. POLICY_SYSTEMIC
+
+We want to implement a HYBRID classification system.
+
+==================================================
+1. CLASSIFICATION ARCHITECTURE
+==================================================
+
+Use:
+
+                    Citizen Grievance
+                           |
+                           v
+                  Classification Router
+                           |
+              +------------+------------+
+              |                         |
+              v                         v
+      DistilBERT Model             Rule-Based
+      ML Classification           Classification
+              |                         |
+              |                         |
+      3 supported classes        3 unsupported classes
+              |                         |
+              +------------+------------+
+                           |
+                           v
+                    Final Category
+
+DistilBERT handles:
+
+SANITATION_HYGIENE
+SERVICE_DELIVERY
+INFRASTRUCTURE_SAFETY
+
+Keyword/rule-based classification handles:
+
+ADMINISTRATIVE
+CORRUPTION_ABUSE
+POLICY_SYSTEMIC
+
+==================================================
+2. IMPORTANT: DO NOT MIX THE TWO METHODS
+==================================================
+
+The backend response MUST clearly identify which method produced the classification.
+
+For DistilBERT:
+
+{
+  "category": "INFRASTRUCTURE_SAFETY",
+  "method": "distilbert",
+  "confidence": 0.94
+}
+
+For keyword/rule classification:
+
+{
+  "category": "ADMINISTRATIVE",
+  "method": "keyword_rule",
+  "confidence": null
+}
+
+DO NOT present keyword matching as Machine Learning confidence.
+
+Do NOT invent probability values for keyword classifications.
+
+==================================================
+3. ADMINISTRATIVE KEYWORDS
+==================================================
+
+Create a carefully maintained keyword/phrase dictionary.
+
+Examples:
+
+certificate
+certificate delay
+certificate pending
+document pending
+application pending
+application delay
+approval delay
+permit
+permit delay
+NOC
+NOC pending
+no objection certificate
+license renewal
+license application
+government office
+municipal office
+office delay
+file pending
+file not processed
+application not processed
+approval pending
+processing delay
+official not responding
+officer not responding
+bureaucratic delay
+procedural delay
+registration delay
+property document
+birth certificate
+death certificate
+income certificate
+residence certificate
+
+Category:
+
+ADMINISTRATIVE
+
+==================================================
+4. CORRUPTION_ABUSE KEYWORDS
+==================================================
+
+Create a separate dictionary.
+
+Examples:
+
+bribe
+bribery
+bribe demanded
+money demanded
+demanded money
+asked for money
+pay money
+illegal payment
+unofficial payment
+commission demanded
+commission
+extortion
+threatened
+threat
+misuse of authority
+abuse of power
+corrupt officer
+corruption
+officer demanded money
+official demanded money
+asked for bribe
+demanding bribe
+kickback
+illegal fee
+extra money demanded
+harassment by officer
+authority abuse
+
+Category:
+
+CORRUPTION_ABUSE
+
+IMPORTANT:
+
+Do NOT classify every complaint containing words such as:
+
+"officer"
+"government"
+"municipal"
+"payment"
+
+as corruption.
+
+Require stronger corruption-related phrase combinations where possible.
+
+For example:
+
+"Officer asked me for money to process my certificate"
+
+should match.
+
+But:
+
+"I paid my official application fee"
+
+should NOT automatically match corruption.
+
+==================================================
+5. POLICY_SYSTEMIC KEYWORDS
+==================================================
+
+Create a separate dictionary.
+
+Examples:
+
+no accessibility
+accessibility problem
+wheelchair access
+wheelchair ramp
+no ramp
+lack of ramp
+urban planning
+planning issue
+policy issue
+policy failure
+policy loophole
+systemic problem
+systemic issue
+city planning
+poor planning
+infrastructure planning
+zoning issue
+zoning problem
+unsafe urban design
+lack of accessibility
+public accessibility
+civic planning
+planning failure
+lack of pedestrian infrastructure
+missing pedestrian crossing
+missing accessibility facility
+barrier-free access
+universal access
+
+Category:
+
+POLICY_SYSTEMIC
+
+==================================================
+6. PRIORITY ORDER
+==================================================
+
+Implement classification priority carefully.
+
+Priority:
+
+1. CORRUPTION_ABUSE
+2. ADMINISTRATIVE
+3. POLICY_SYSTEMIC
+4. DistilBERT
+
+However, do NOT simply classify based on one weak keyword.
+
+Use phrase matching and scoring.
+
+Example:
+
+"The officer asked me for a bribe to issue my certificate"
+
+Should be:
+
+CORRUPTION_ABUSE
+
+NOT:
+
+ADMINISTRATIVE
+
+Even though "certificate" and "issue" appear.
+
+==================================================
+7. RULE-BASED SCORING
+==================================================
+
+Implement a scoring mechanism.
+
+Example:
+
+Strong phrase:
++3
+
+Normal keyword:
++1
+
+Multiple related keywords:
+additional score
+
+Return the category only if the rule score passes a reasonable threshold.
+
+If multiple rule categories match, choose the highest score.
+
+If there is a tie, use the priority order.
+
+If no rule category reaches the threshold, send the complaint to DistilBERT.
+
+==================================================
+8. DISTILBERT FALLBACK
+==================================================
+
+If no strong rule-based match exists:
+
+Call the existing DistilBERT classifier.
+
+DistilBERT can return:
+
+SANITATION_HYGIENE
+SERVICE_DELIVERY
+INFRASTRUCTURE_SAFETY
+
+Do NOT force DistilBERT to predict:
+
+ADMINISTRATIVE
+CORRUPTION_ABUSE
+POLICY_SYSTEMIC
+
+because it was not trained on legitimate examples for those classes.
+
+==================================================
+9. EXAMPLES
+==================================================
+
+Input:
+
+"Garbage has not been collected for a week."
+
+Expected:
+
+SANITATION_HYGIENE
+method: distilbert
+
+--------------------------------------------
+
+Input:
+
+"The streetlight near my house has stopped working."
+
+Expected:
+
+SERVICE_DELIVERY
+method: distilbert
+
+--------------------------------------------
+
+Input:
+
+"There is a huge pothole outside my college."
+
+Expected:
+
+INFRASTRUCTURE_SAFETY
+method: distilbert
+
+--------------------------------------------
+
+Input:
+
+"My birth certificate application has been pending for two months."
+
+Expected:
+
+ADMINISTRATIVE
+method: keyword_rule
+
+--------------------------------------------
+
+Input:
+
+"The municipal officer demanded ₹2000 to process my application."
+
+Expected:
+
+CORRUPTION_ABUSE
+method: keyword_rule
+
+--------------------------------------------
+
+Input:
+
+"Our public building has no wheelchair ramp."
+
+Expected:
+
+POLICY_SYSTEMIC
+method: keyword_rule
+
+==================================================
+10. FALSE POSITIVE PROTECTION
+==================================================
+
+The rule system must NOT classify based on isolated generic words.
+
+For example:
+
+"I paid the official fee for my certificate."
+
+Should NOT automatically become:
+
+CORRUPTION_ABUSE
+
+Similarly:
+
+"The municipal office is closed."
+
+Should NOT automatically become:
+
+ADMINISTRATIVE
+
+Use phrase combinations and scoring.
+
+==================================================
+11. BACKEND INTEGRATION
+==================================================
+
+Modify:
+
+backend/src/services/AiCategorizationService.js
+
+Create a single public function:
+
+classifyIssue(text)
+
+The function should:
+
+1. Normalize the text.
+2. Run corruption/abuse rule detection.
+3. Run administrative rule detection.
+4. Run policy/systemic rule detection.
+5. If no strong rule match exists, call DistilBERT.
+6. Return a unified JSON object.
+
+Example:
+
+{
+  "category": "INFRASTRUCTURE_SAFETY",
+  "method": "distilbert",
+  "confidence": 0.94
+}
+
+or:
+
+{
+  "category": "CORRUPTION_ABUSE",
+  "method": "keyword_rule",
+  "confidence": null
+}
+
+==================================================
+12. LOGGING
+==================================================
+
+For every classification, log:
+
+- input text
+- selected category
+- method
+- DistilBERT confidence if applicable
+- rule score if keyword method was used
+- matched rule phrases if applicable
+
+DO NOT log sensitive personal information unnecessarily.
+
+==================================================
+13. TESTING
+==================================================
+
+Create a test suite containing at least:
+
+10 SANITATION_HYGIENE cases
+10 SERVICE_DELIVERY cases
+10 INFRASTRUCTURE_SAFETY cases
+10 ADMINISTRATIVE cases
+10 CORRUPTION_ABUSE cases
+10 POLICY_SYSTEMIC cases
+
+Also create negative/ambiguous cases.
+
+Test for false positives.
+
+Report:
+
+Total tests
+Correct predictions
+Incorrect predictions
+Accuracy by category
+False positives
+False negatives
+
+==================================================
+14. FUTURE MIGRATION
+==================================================
+
+Structure the code so the keyword rules can later be removed.
+
+When legitimate Indian grievance training data becomes available, we should be able to train DistilBERT on all six categories and replace the hybrid system with:
+
+Citizen grievance
+       ↓
+DistilBERT
+       ↓
+6-category classification
+
+Do not redesign the backend unnecessarily.
+
+==================================================
+FINAL REQUIREMENT
+==================================================
+
+Implement this hybrid classifier now.
+
+Do not remove the existing DistilBERT model.
+
+Do not fabricate training data.
+
+Do not claim that the keyword-based categories are ML classifications.
+
+After implementation, run the complete test suite and report the actual results.

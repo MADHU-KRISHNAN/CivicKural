@@ -117,6 +117,13 @@ export const StaffTasksPage: React.FC = () => {
                   {task.description}
                 </p>
                 
+                {task.adminNotes && task.status === 'In Progress' && (
+                  <div style={{ backgroundColor: '#fffbeb', borderLeft: '4px solid #f59e0b', padding: '12px', marginTop: '12px', marginBottom: '12px', borderRadius: '4px' }}>
+                    <p style={{ margin: 0, fontSize: '13px', fontWeight: 'bold', color: '#b45309' }}>⚠️ Admin Feedback / Rework Required:</p>
+                    <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#92400e' }}>{task.adminNotes}</p>
+                  </div>
+                )}
+                
                 <div style={{ fontSize: '13px', color: 'var(--color-slate-500)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '4px' }}>
                   📍 {task.location.address}
                 </div>

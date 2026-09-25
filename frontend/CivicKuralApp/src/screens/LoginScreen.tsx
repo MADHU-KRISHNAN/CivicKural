@@ -171,7 +171,7 @@ export const LoginScreen: React.FC = () => {
              <h2 style={{ fontSize: '20px', fontWeight: 'bold', color: '#fff', marginBottom: '4px' }}>
                {config.icon} {config.title}
              </h2>
-             <p style={{ fontSize: '13px', color: '#94a3b8' }}>{config.desc}</p>
+             <p style={{ fontSize: '13px', color: 'var(--color-slate-600)' }}>{config.desc}</p>
           </div>
 
           {/* Mode Switcher - Only for Citizen */}
@@ -295,7 +295,7 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'flex',
     flexDirection: 'column',
     minHeight: '100vh',
-    backgroundColor: '#0f172a',
+    backgroundColor: 'var(--color-slate-100)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: '24px',
@@ -316,13 +316,13 @@ const styles: Record<string, React.CSSProperties> = {
   title: {
     fontSize: '36px',
     fontWeight: '900',
-    color: '#ffffff',
+    color: 'var(--color-slate-900)',
     marginBottom: '4px',
     letterSpacing: '-0.5px',
   },
   subtitle: {
     fontSize: '15px',
-    color: '#94a3b8',
+    color: 'var(--color-slate-600)',
   },
   portalTabs: {
     display: 'flex',
@@ -332,27 +332,27 @@ const styles: Record<string, React.CSSProperties> = {
   portalTab: {
     flex: 1,
     padding: '12px 0',
-    backgroundColor: '#1e293b',
+    backgroundColor: '#ffffff',
     border: '2px solid transparent',
     borderRadius: '12px',
-    color: '#94a3b8',
+    color: 'var(--color-slate-600)',
     fontSize: '14px',
     fontWeight: 'bold',
     cursor: 'pointer',
     transition: 'all 0.2s',
   },
   portalTabActive: {
-    backgroundColor: '#0f172a',
+    backgroundColor: 'var(--color-slate-100)',
   },
   card: {
-    backgroundColor: '#1e293b',
+    backgroundColor: '#ffffff',
     borderRadius: '16px',
     padding: '32px 28px',
     boxShadow: '0 20px 40px rgba(0, 0, 0, 0.4)',
   },
   toggleContainer: {
     display: 'flex',
-    backgroundColor: '#0f172a',
+    backgroundColor: 'var(--color-slate-100)',
     borderRadius: '10px',
     padding: '4px',
     marginBottom: '24px',
@@ -363,14 +363,14 @@ const styles: Record<string, React.CSSProperties> = {
     borderRadius: '8px',
     border: 'none',
     backgroundColor: 'transparent',
-    color: '#94a3b8',
+    color: 'var(--color-slate-600)',
     fontSize: '14px',
     fontWeight: '600',
     cursor: 'pointer',
     transition: 'all 0.2s ease',
   },
   toggleBtnActive: {
-    color: '#ffffff',
+    color: 'var(--color-slate-900)',
   },
   errorAlert: {
     backgroundColor: '#450a0a',
@@ -392,16 +392,16 @@ const styles: Record<string, React.CSSProperties> = {
   label: {
     fontSize: '13px',
     fontWeight: '600',
-    color: '#cbd5e1',
+    color: 'var(--color-slate-700)',
     marginBottom: '6px',
   },
   input: {
-    border: '1px solid #334155',
+    border: '1px solid var(--color-slate-300)',
     borderRadius: '8px',
     padding: '12px 14px',
     fontSize: '15px',
-    backgroundColor: '#0f172a',
-    color: '#ffffff',
+    backgroundColor: 'var(--color-slate-100)',
+    color: 'var(--color-slate-900)',
     outline: 'none',
     boxSizing: 'border-box',
     width: '100%',
@@ -410,7 +410,7 @@ const styles: Record<string, React.CSSProperties> = {
     padding: '14px 0',
     borderRadius: '8px',
     border: 'none',
-    color: '#ffffff',
+    color: 'var(--color-slate-900)',
     fontSize: '15px',
     fontWeight: '700',
     cursor: 'pointer',
@@ -423,14 +423,14 @@ const styles: Record<string, React.CSSProperties> = {
     cursor: 'not-allowed',
   },
   demoSection: {
-    borderTop: '1px solid #334155',
+    borderTop: '1px solid var(--color-slate-300)',
     paddingTop: '18px',
     textAlign: 'center',
   },
   demoTitle: {
     fontSize: '13px',
     fontWeight: '600',
-    color: '#94a3b8',
+    color: 'var(--color-slate-600)',
     marginBottom: '12px',
   },
   demoBtnGroup: {

@@ -1,0 +1,1 @@
+{"numeric": ["latitude", "longitude", "zip_code", "ward", "police_district", "community_area", "creation_year", "creation_month", "creation_day", "creation_dayofweek", "creation_hour", "is_weekend", "season", "hist_mean_res_time_cat", "recent_30d_vol_cat", "hist_cat_vol", "hist_mean_res_time_ward"], "categorical": ["issue_category"]}

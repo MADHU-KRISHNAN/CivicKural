@@ -24,11 +24,12 @@ const reportSchema = new mongoose.Schema({
     required: [true, 'Category is required'],
     enum: {
       values: [
-        'Sanitary & Public Hygiene',
-        'Service Delivery Deficiencies',
-        'Administrative Delays and Maladministration',
-        'Abuse of Power or Corruption',
-        'Systemic and Policy Issues'
+        'SANITATION_HYGIENE',
+        'SERVICE_DELIVERY',
+        'INFRASTRUCTURE_SAFETY',
+        'ADMINISTRATIVE',
+        'CORRUPTION_ABUSE',
+        'POLICY_SYSTEMIC'
       ],
       message: '{VALUE} is not a supported category'
     }
@@ -177,6 +178,20 @@ const reportSchema = new mongoose.Schema({
       maxlength: 1000
     }
   },
+  // Admin & Resolution
+  adminNotes: {
+    type: String,
+    maxlength: 2000
+  },
+  // Interaction History Timeline
+  interactionHistory: [{
+    actorRole: { type: String, enum: ['admin', 'staff', 'system', 'citizen'] },
+    actorId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    actorName: String,
+    action: String,
+    message: String,
+    timestamp: { type: Date, default: Date.now }
+  }],
   // Tracking
   estimatedResolutionDate: Date,
   actualResolutionDate: Date,

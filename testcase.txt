@@ -1,0 +1,86 @@
+==================================================
+1. SANITATION_HYGIENE (Powered by DistilBERT ML)
+==================================================
+Test Case 1A
+Title: Garbage cart overflowing in alley
+Description: The garbage cart has been overflowing for the last three days. Rodent baiting is immediately required in the alley.
+Expected SLA: ~4-14 Days (Based on Chicago Sanitation History)
+
+Test Case 1B
+Title: Sanitation code violation
+Description: Neighbors are dumping raw sewage and solid waste near the drainage. The area smells terrible and is unhygienic.
+Expected SLA: ~4-14 Days (Based on Chicago Sanitation History)
+
+==================================================
+2. SERVICE_DELIVERY (Powered by DistilBERT ML)
+==================================================
+Test Case 2A
+Title: Street lights all out
+Description: The street lights on the main road are completely out. It is completely dark and unsafe at night.
+Expected SLA: ~2-5 Days (High Priority Service Restoral)
+
+Test Case 2B
+Title: Alley light out
+Description: The alley light behind my house has stopped working since yesterday morning.
+Expected SLA: ~2-5 Days (High Priority Service Restoral)
+
+==================================================
+3. INFRASTRUCTURE_SAFETY (Powered by DistilBERT ML)
+==================================================
+Test Case 3A
+Title: Pothole in street
+Description: There is a massive pothole in the middle of the street causing damage to passing vehicles.
+Expected SLA: ~7-21 Days (Based on Pothole Tracking)
+
+Test Case 3B
+Title: Abandoned vehicle hazard
+Description: An abandoned vehicle has been parked in front of the vacant building for the last month.
+Expected SLA: ~14-25 Days (Based on Vehicle Towing SLA)
+
+==================================================
+4. ADMINISTRATIVE (Powered by Keyword Rule Engine)
+==================================================
+Test Case 4A
+Title: Birth certificate application pending
+Description: I applied two months ago but there is a massive certificate delay. The municipal office is showing extreme bureaucratic delay.
+Expected SLA: ~24 Hours (Base System Default)
+
+Test Case 4B
+Title: Approval pending for building permit
+Description: My property document file is not processed. The officer is not responding to my requests for an update on the application delay.
+Expected SLA: ~24 Hours (Base System Default)
+
+==================================================
+5. CORRUPTION_ABUSE (Powered by Keyword Rule Engine)
+==================================================
+Test Case 5A
+Title: Corrupt officer demanded money
+Description: The official demanded money to process my file. This is a clear misuse of authority and I am being harassed for a bribe.
+Expected SLA: ~24 Hours (Base System Default)
+
+Test Case 5B
+Title: Asked for illegal payment
+Description: The inspector threatened me and is asking for a kickback to approve the tender. This bribery and extortion must stop.
+Expected SLA: ~24 Hours (Base System Default)
+
+==================================================
+6. POLICY_SYSTEMIC (Powered by Keyword Rule Engine)
+==================================================
+Test Case 6A
+Title: Missing wheelchair ramp
+Description: There is no accessibility in the new public building. They forgot to install a wheelchair ramp, which is a major policy failure.
+Expected SLA: ~24 Hours (Base System Default)
+
+Test Case 6B
+Title: Unsafe urban design
+Description: This intersection has a severe lack of pedestrian infrastructure. It is a systemic problem caused by poor city planning.
+Expected SLA: ~24 Hours (Base System Default)
+
+==================================================
+🚨 IMPORTANT: SLA ACCURACY NOTE
+==================================================
+For ML categories (1, 2, 3), the SLA Engine uses Chicago 311 historical data to forecast resolution time. 
+If you submit a report using GPS coordinates outside of Chicago (e.g. New Delhi), the Random Forest ML model will extrapolate and hit the 30-day (720 hour) maximum safety cap. 
+
+To test accurate SLA forecasts:
+In the UI, click "Override with manual street address", leave the default "Chicago, IL" location, and hit "Save" before submitting!
