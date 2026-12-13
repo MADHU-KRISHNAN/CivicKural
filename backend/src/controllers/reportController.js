@@ -6,6 +6,10 @@ const { deleteFile } = require('../middleware/upload');
 const aiPipeline = require('../services/aiPipeline');
 const AiCategorizationService = require('../services/AiCategorizationService');
 const ReportService = require('../services/ReportService');
+const SlaEngineService = require('../services/slaEngineService');
+const EscalationCronService = require('../services/escalationCron');
+const NotificationService = require('../services/notificationService');
+const HotspotService = require('../services/hotspotService');
 
 // @desc    Create new report
 // @route   POST /api/reports
@@ -43,7 +47,8 @@ const createReport = async (req, res, next) => {
         coordinates: [parseFloat(longitude) || 0, parseFloat(latitude) || 0],
         address
       },
-      photos: req.processedFiles || [],
+      photos: (req.processedFiles || []).map(({ exif, ...rest }) => rest),
+      photoExif: req.processedFiles?.[0]?.exif || null,
       // Removed mock AI routing tiers
       tier1: undefined,
       tier2: undefined,
@@ -318,6 +323,9 @@ const updateReportStatus = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Report not found' });
     }
 
+    const previousPriority = report.priority;
+    const previousDepartment = report.tier2;
+
     if (status) report.status = status;
     if (notes) {
       report.adminNotes = notes;
@@ -342,8 +350,32 @@ const updateReportStatus = async (req, res, next) => {
       timestamp: new Date()
     });
 
+    // Dynamically recalculate SLA on priority/department overrides unless ticket is Resolved or Closed
+    const priorityChanged = Boolean(priority && priority !== previousPriority);
+    const departmentChanged = Boolean(department && department !== previousDepartment);
+    if ((priorityChanged || departmentChanged) && !['Resolved', 'Closed', 'Rejected'].includes(report.status)) {
+      try {
+        SlaEngineService.recalculateSla(report, {
+          reason: `Admin Override (${[priorityChanged && `priority: ${previousPriority} -> ${report.priority}`, departmentChanged && `department: ${previousDepartment || 'None'} -> ${report.tier2}`].filter(Boolean).join(', ')})`,
+          actorRole: req.user.role,
+          actorId: req.user.id,
+          actorName: req.user.name || 'Admin',
+          applyPriorityModifier: priorityChanged,
+          forceMlRefresh: departmentChanged
+        });
+      } catch (slaErr) {
+        logger.warn(`Admin override SLA recalculation failed: ${slaErr.message}`);
+      }
+    }
+
     await report.save();
-    
+
+    if (status === 'Resolved' || status === 'Closed') {
+      await NotificationService.notifyResolutionVerified(report, 'Verified', req.user, notes || '');
+    } else if (status === 'In Progress' && report.assignedStaffId) {
+      await NotificationService.notifyResolutionVerified(report, 'Rejected', req.user, notes || '');
+    }
+
     // Repopulate for frontend
     const updatedReport = await Report.findById(reportId)
       .populate('citizenId', 'name email')
@@ -540,6 +572,7 @@ const submitResolutionProof = async (req, res, next) => {
     });
 
     await report.save();
+    await NotificationService.notifyProofSubmitted(report, req.user);
     logger.info(`Resolution proof submitted for report: ${report.reportId}`);
 
     res.json({
@@ -615,6 +648,7 @@ const verifyResolution = async (req, res, next) => {
     });
 
     await report.save();
+    await NotificationService.notifyResolutionVerified(report, status, req.user, comments || '');
     logger.info(`Resolution verified (${status}) for report: ${report.reportId}`);
 
     res.json({
@@ -716,6 +750,7 @@ const upvoteReport = async (req, res, next) => {
       return res.status(403).json({ success: false, message: 'Only citizens can upvote' });
     }
 
+    const prevCount = report.upvotedBy.length;
     const userIdStr = req.user.id.toString();
     const upvotedIndex = report.upvotedBy.findIndex(id => id.toString() === userIdStr);
 
@@ -733,9 +768,36 @@ const upvoteReport = async (req, res, next) => {
       hasUpvoted = true;
     }
 
-    // Trust Score Boost integration
-    if (report.upvotedBy.length > 5) {
-      report.trustScore = Math.min(1.0, report.trustScore + 0.05);
+    const nextCount = report.upvotedBy.length;
+    // Apply community confirmation trust adjustment only on crossing the threshold (> 5)
+    if (prevCount <= 5 && nextCount > 5) {
+      report.trustScore = Math.min(1.0, parseFloat(((report.trustScore || 0.5) + 0.05).toFixed(2)));
+    } else if (prevCount > 5 && nextCount <= 5) {
+      report.trustScore = Math.max(0.0, parseFloat(((report.trustScore || 0.5) - 0.05).toFixed(2)));
+    }
+
+    // Recalculate dynamic priority score and SLA on upvote changes (skips Resolved/Closed internally)
+    const updatedScores = aiPipeline.calculatePriorityScore({
+      title: report.title,
+      description: report.description,
+      category: report.category,
+      upvotes: report.upvotes,
+      latitude: report.location?.coordinates ? report.location.coordinates[1] : 0,
+      longitude: report.location?.coordinates ? report.location.coordinates[0] : 0
+    });
+    report.priorityScore = updatedScores.priorityScore;
+    if (!report.sla?.isBreached && updatedScores.suggestedPriority) {
+      report.priority = updatedScores.suggestedPriority;
+    }
+
+    try {
+      SlaEngineService.recalculateSla(report, {
+        reason: `Community Upvote (${report.upvotes} upvotes)`,
+        actorRole: 'system',
+        actorName: 'SLA Engine'
+      });
+    } catch (slaErr) {
+      logger.warn(`Upvote SLA recalculation failed: ${slaErr.message}`);
     }
 
     await report.save();
@@ -747,7 +809,10 @@ const upvoteReport = async (req, res, next) => {
         id: report._id,
         upvotes: report.upvotes,
         upvotedBy: report.upvotedBy,
-        trustScore: report.trustScore
+        trustScore: report.trustScore,
+        priorityScore: report.priorityScore,
+        priority: report.priority,
+        sla: report.sla
       }
     });
 
@@ -771,11 +836,27 @@ const escalateReport = async (req, res, next) => {
       return res.status(403).json({ success: false, message: 'Only staff can escalate reports' });
     }
 
+    if (['Resolved', 'Closed', 'Rejected'].includes(report.status)) {
+      return res.status(400).json({ success: false, message: 'Cannot escalate a resolved, closed, or rejected report' });
+    }
+
     const { reason } = req.body;
 
-    report.sla.escalationLevel = 1;
+    report.sla = report.sla || {};
+    report.sla.escalationLevel = Math.max(report.sla.escalationLevel || 0, 1);
+
+    let resolvedSupervisor = null;
     if (req.user.supervisorId) {
       report.supervisorId = req.user.supervisorId;
+      resolvedSupervisor = await User.findById(req.user.supervisorId).select('name email role staffTier');
+    } else if (!report.supervisorId) {
+      const fallbackSupervisor = await EscalationCronService.resolveSupervisor(report);
+      if (fallbackSupervisor) {
+        report.supervisorId = fallbackSupervisor._id;
+        resolvedSupervisor = fallbackSupervisor;
+      }
+    } else {
+      resolvedSupervisor = await User.findById(report.supervisorId).select('name email role staffTier');
     }
 
     // Record interaction
@@ -783,11 +864,19 @@ const escalateReport = async (req, res, next) => {
       actorRole: 'staff',
       actorId: req.user.id,
       actorName: req.user.name,
-      action: 'Escalated to Supervisor',
-      message: reason || 'Manual escalation by field staff'
+      action: 'Escalated to Supervisor (Level 1)',
+      message: reason || 'Manual escalation by field staff',
+      timestamp: new Date()
     });
 
     await report.save();
+
+    await NotificationService.notifyEscalation(report, {
+      level: 1,
+      supervisor: resolvedSupervisor,
+      manualReason: reason || 'Manual escalation by field staff',
+      isCron: false,
+    });
 
     res.json({
       success: true,
@@ -842,6 +931,67 @@ const getEscalations = async (req, res, next) => {
   }
 };
 
+// @desc    Get DBSCAN spatial grievance hotspots
+// @route   GET /api/reports/hotspots
+// @access  Private (role-shaped)
+const getHotspots = async (req, res, next) => {
+  try {
+    const windowDays = parseInt(req.query.windowDays, 10) || 30;
+    const category = req.query.category;
+    const refresh = req.query.refresh === 'true';
+
+    const result = await HotspotService.getHotspots({
+      windowDays,
+      category,
+      refresh,
+      userRole: req.user?.role || 'citizen',
+    });
+
+    res.json({
+      success: true,
+      windowDays: result.windowDays,
+      count: result.count,
+      clusters: result.clusters,
+      data: result.clusters,
+    });
+  } catch (error) {
+    logger.error(`Get hotspots error: ${error.message}`);
+    next(error);
+  }
+};
+
+// @desc    Recompute DBSCAN spatial hotspots and trigger proactive supervisor alerts
+// @route   POST /api/reports/hotspots/refresh
+// @access  Private (Admin / Staff)
+const refreshHotspots = async (req, res, next) => {
+  try {
+    const windowDays = parseInt(req.body?.windowDays || req.query.windowDays, 10) || 30;
+    const epsMeters = parseFloat(req.body?.epsMeters || req.query.epsMeters) || 150;
+    const minSamples = parseInt(req.body?.minSamples || req.query.minSamples, 10) || 3;
+
+    const result = await HotspotService.refreshHotspots({
+      windowDays,
+      epsMeters,
+      minSamples,
+    });
+
+    res.json({
+      success: true,
+      message: `Analyzed ${result.clusters.length} spatial hotspot(s) over ${result.windowDays} days`,
+      windowDays: result.windowDays,
+      engineSource: result.engineSource,
+      computedAt: result.computedAt,
+      alertsCreated: result.alertsCreated,
+      count: result.clusters.length,
+      clusters: result.clusters,
+      data: result.clusters,
+    });
+  } catch (error) {
+    logger.error(`Refresh hotspots error: ${error.message}`);
+    next(error);
+  }
+};
+
 module.exports = {
   createReport,
   getReports,
@@ -855,5 +1005,7 @@ module.exports = {
   getNearbyReports,
   upvoteReport,
   escalateReport,
-  getEscalations
+  getEscalations,
+  getHotspots,
+  refreshHotspots
 };

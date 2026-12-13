@@ -1,3 +1,5 @@
+import { Language, getStoredLanguage, translate } from '../i18n';
+
 /**
  * Shared SLA time calculation utilities.
  * Ensures consistent time-difference display across all pages.
@@ -25,15 +27,18 @@ export interface SlaTimeInfo {
  *
  * @param expectedResolutionDate - ISO date string or Date of expected resolution
  * @param isBreachedFromServer - The `sla.isBreached` flag from the backend
+ * @param lang - Optional UI language ('en' | 'ta')
  * @returns SlaTimeInfo with all computed fields
  */
 export function calculateSlaTimeDiff(
   expectedResolutionDate: string | Date,
-  isBreachedFromServer: boolean = false
+  isBreachedFromServer: boolean = false,
+  lang?: Language
 ): SlaTimeInfo {
+  const activeLang = lang || getStoredLanguage();
   const now = Date.now();
   const expected = new Date(expectedResolutionDate).getTime();
-  const diffMs = expected - now; // positive = time left, negative = overdue
+  const diffMs = Number.isFinite(expected) ? expected - now : 0; // positive = time left, negative = overdue
 
   // Consider breached if EITHER the server says so OR the deadline has passed
   const isOverdue = isBreachedFromServer || diffMs < 0;
@@ -44,12 +49,22 @@ export function calculateSlaTimeDiff(
   const minutes = totalMinutes % 60;
 
   // Full label with hours and minutes
-  const timeStr = hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
-  const label = isOverdue ? `${timeStr} overdue` : `${timeStr} left`;
+  const timeStr =
+    hours > 0
+      ? translate(activeLang, 'sla.timeStrHours', { hours, minutes })
+      : translate(activeLang, 'sla.timeStrMins', { minutes });
+  const label = isOverdue
+    ? translate(activeLang, 'sla.overdueLabel', { time: timeStr })
+    : translate(activeLang, 'sla.leftLabel', { time: timeStr });
 
   // Compact badge (hours only for small spaces)
-  const badgeTimeStr = hours > 0 ? `${hours}h` : `${minutes}m`;
-  const badge = isOverdue ? `⚠ ${badgeTimeStr} overdue` : `⏱ ${badgeTimeStr} left`;
+  const badgeTimeStr =
+    hours > 0
+      ? translate(activeLang, 'sla.badgeTimeHours', { hours })
+      : translate(activeLang, 'sla.badgeTimeMins', { minutes });
+  const badge = isOverdue
+    ? translate(activeLang, 'sla.badgeOverdue', { time: badgeTimeStr })
+    : translate(activeLang, 'sla.badgeLeft', { time: badgeTimeStr });
 
   return {
     isOverdue,
@@ -57,6 +72,6 @@ export function calculateSlaTimeDiff(
     hours,
     minutes,
     label,
-    badge
+    badge,
   };
 }

@@ -1,0 +1,287 @@
+{
+  "cat": {
+    "abandoned_vehicles": {
+      "hist_mean_res_time_cat": 20.578795999465704,
+      "recent_90d_mean_res_time_cat": 14.212864640546808,
+      "recent_7d_vol_cat": 330.0,
+      "recent_30d_vol_cat": 1793.0,
+      "hist_cat_vol": 239856.0
+    },
+    "alley_lights_out": {
+      "hist_mean_res_time_cat": 53.053211793191856,
+      "recent_90d_mean_res_time_cat": 49.87121906507791,
+      "recent_7d_vol_cat": 95.0,
+      "recent_30d_vol_cat": 549.0,
+      "hist_cat_vol": 210638.0
+    },
+    "garbage_carts": {
+      "hist_mean_res_time_cat": 68.34352517530795,
+      "recent_90d_mean_res_time_cat": 51.38619820828667,
+      "recent_7d_vol_cat": 46.0,
+      "recent_30d_vol_cat": 701.0,
+      "hist_cat_vol": 396398.0
+    },
+    "graffiti_removal": {
+      "hist_mean_res_time_cat": 3.5472893172813165,
+      "recent_90d_mean_res_time_cat": 0.6918597182374856,
+      "recent_7d_vol_cat": 1344.0,
+      "recent_30d_vol_cat": 7072.0,
+      "hist_cat_vol": 1050334.0
+    },
+    "pot_holes_reported": {
+      "hist_mean_res_time_cat": 31.32085872455745,
+      "recent_90d_mean_res_time_cat": 49.77128062642081,
+      "recent_7d_vol_cat": 153.0,
+      "recent_30d_vol_cat": 1027.0,
+      "hist_cat_vol": 552522.0
+    },
+    "rodent_baiting": {
+      "hist_mean_res_time_cat": 13.806257883540109,
+      "recent_90d_mean_res_time_cat": 2.159332321699545,
+      "recent_7d_vol_cat": 430.0,
+      "recent_30d_vol_cat": 1860.0,
+      "hist_cat_vol": 318754.0
+    },
+    "sanitation_code_complaints": {
+      "hist_mean_res_time_cat": 9.400312703240683,
+      "recent_90d_mean_res_time_cat": 5.846526195899772,
+      "recent_7d_vol_cat": 180.0,
+      "recent_30d_vol_cat": 751.0,
+      "hist_cat_vol": 152296.0
+    },
+    "street_lights_all_out": {
+      "hist_mean_res_time_cat": 4.5850101301187545,
+      "recent_90d_mean_res_time_cat": 3.07773534037295,
+      "recent_7d_vol_cat": 212.0,
+      "recent_30d_vol_cat": 1468.0,
+      "hist_cat_vol": 295675.0
+    },
+    "street_lights_one_out": {
+      "hist_mean_res_time_cat": 14.571716717573468,
+      "recent_90d_mean_res_time_cat": 13.15358361774744,
+      "recent_7d_vol_cat": 337.0,
+      "recent_30d_vol_cat": 4270.0,
+      "hist_cat_vol": 484963.0
+    },
+    "tree_debris": {
+      "hist_mean_res_time_cat": 6.079796629296175,
+      "recent_90d_mean_res_time_cat": 3.8390106313734,
+      "recent_7d_vol_cat": 143.0,
+      "recent_30d_vol_cat": 941.0,
+      "hist_cat_vol": 163127.0
+    },
+    "tree_trims": {
+      "hist_mean_res_time_cat": 172.18490435722651,
+      "recent_90d_mean_res_time_cat": 77.93326834455867,
+      "recent_7d_vol_cat": 67.0,
+      "recent_30d_vol_cat": 346.0,
+      "hist_cat_vol": 333071.0
+    }
+  },
+  "ward": {
+    "0.0": {
+      "recent_30d_vol_ward": 1.0,
+      "hist_mean_res_time_ward": 28.476202997633447
+    },
+    "1.0": {
+      "recent_30d_vol_ward": 31.0,
+      "hist_mean_res_time_ward": 21.58254278932245
+    },
+    "2.0": {
+      "recent_30d_vol_ward": 12.0,
+      "hist_mean_res_time_ward": 24.48144652797724
+    },
+    "3.0": {
+      "recent_30d_vol_ward": 26.0,
+      "hist_mean_res_time_ward": 23.149173747811606
+    },
+    "4.0": {
+      "recent_30d_vol_ward": 14.0,
+      "hist_mean_res_time_ward": 26.274474836747004
+    },
+    "5.0": {
+      "recent_30d_vol_ward": 12.0,
+      "hist_mean_res_time_ward": 30.753665213423908
+    },
+    "6.0": {
+      "recent_30d_vol_ward": 34.0,
+      "hist_mean_res_time_ward": 42.08104507438384
+    },
+    "7.0": {
+      "recent_30d_vol_ward": 19.0,
+      "hist_mean_res_time_ward": 43.69958628052849
+    },
+    "8.0": {
+      "recent_30d_vol_ward": 32.0,
+      "hist_mean_res_time_ward": 44.70220018915183
+    },
+    "9.0": {
+      "recent_30d_vol_ward": 32.0,
+      "hist_mean_res_time_ward": 40.33946130825139
+    },
+    "10.0": {
+      "recent_30d_vol_ward": 45.0,
+      "hist_mean_res_time_ward": 31.02437448065737
+    },
+    "11.0": {
+      "recent_30d_vol_ward": 44.0,
+      "hist_mean_res_time_ward": 26.754527667203206
+    },
+    "12.0": {
+      "recent_30d_vol_ward": 20.0,
+      "hist_mean_res_time_ward": 16.081103109773576
+    },
+    "13.0": {
+      "recent_30d_vol_ward": 54.0,
+      "hist_mean_res_time_ward": 26.253297848832183
+    },
+    "14.0": {
+      "recent_30d_vol_ward": 38.0,
+      "hist_mean_res_time_ward": 23.251908564088343
+    },
+    "15.0": {
+      "recent_30d_vol_ward": 28.0,
+      "hist_mean_res_time_ward": 34.417627091885066
+    },
+    "16.0": {
+      "recent_30d_vol_ward": 25.0,
+      "hist_mean_res_time_ward": 32.62887212073074
+    },
+    "17.0": {
+      "recent_30d_vol_ward": 24.0,
+      "hist_mean_res_time_ward": 37.85431453119163
+    },
+    "18.0": {
+      "recent_30d_vol_ward": 34.0,
+      "hist_mean_res_time_ward": 39.15359192104659
+    },
+    "19.0": {
+      "recent_30d_vol_ward": 5.0,
+      "hist_mean_res_time_ward": 40.99443933396037
+    },
+    "20.0": {
+      "recent_30d_vol_ward": 32.0,
+      "hist_mean_res_time_ward": 30.41176663228046
+    },
+    "21.0": {
+      "recent_30d_vol_ward": 43.0,
+      "hist_mean_res_time_ward": 46.436955361906456
+    },
+    "22.0": {
+      "recent_30d_vol_ward": 31.0,
+      "hist_mean_res_time_ward": 26.200342705273464
+    },
+    "23.0": {
+      "recent_30d_vol_ward": 75.0,
+      "hist_mean_res_time_ward": 28.450998586455995
+    },
+    "24.0": {
+      "recent_30d_vol_ward": 22.0,
+      "hist_mean_res_time_ward": 32.6294045055926
+    },
+    "25.0": {
+      "recent_30d_vol_ward": 32.0,
+      "hist_mean_res_time_ward": 14.65171230659675
+    },
+    "26.0": {
+      "recent_30d_vol_ward": 32.0,
+      "hist_mean_res_time_ward": 26.001537134930455
+    },
+    "27.0": {
+      "recent_30d_vol_ward": 62.0,
+      "hist_mean_res_time_ward": 25.489076767744013
+    },
+    "28.0": {
+      "recent_30d_vol_ward": 43.0,
+      "hist_mean_res_time_ward": 33.055590249246784
+    },
+    "29.0": {
+      "recent_30d_vol_ward": 51.0,
+      "hist_mean_res_time_ward": 38.83837590587198
+    },
+    "30.0": {
+      "recent_30d_vol_ward": 30.0,
+      "hist_mean_res_time_ward": 31.11889767452709
+    },
+    "31.0": {
+      "recent_30d_vol_ward": 61.0,
+      "hist_mean_res_time_ward": 25.642695075045197
+    },
+    "32.0": {
+      "recent_30d_vol_ward": 26.0,
+      "hist_mean_res_time_ward": 31.67793482175009
+    },
+    "33.0": {
+      "recent_30d_vol_ward": 60.0,
+      "hist_mean_res_time_ward": 26.9112616724777
+    },
+    "34.0": {
+      "recent_30d_vol_ward": 31.0,
+      "hist_mean_res_time_ward": 40.83428636888681
+    },
+    "35.0": {
+      "recent_30d_vol_ward": 29.0,
+      "hist_mean_res_time_ward": 26.867778055678475
+    },
+    "36.0": {
+      "recent_30d_vol_ward": 72.0,
+      "hist_mean_res_time_ward": 45.51830454313898
+    },
+    "37.0": {
+      "recent_30d_vol_ward": 73.0,
+      "hist_mean_res_time_ward": 41.20872565499286
+    },
+    "38.0": {
+      "recent_30d_vol_ward": 70.0,
+      "hist_mean_res_time_ward": 44.18909016675262
+    },
+    "39.0": {
+      "recent_30d_vol_ward": 32.0,
+      "hist_mean_res_time_ward": 39.81006821249806
+    },
+    "40.0": {
+      "recent_30d_vol_ward": 41.0,
+      "hist_mean_res_time_ward": 38.83514936585498
+    },
+    "41.0": {
+      "recent_30d_vol_ward": 20.0,
+      "hist_mean_res_time_ward": 57.03100630573486
+    },
+    "42.0": {
+      "recent_30d_vol_ward": 15.0,
+      "hist_mean_res_time_ward": 10.429329046325554
+    },
+    "43.0": {
+      "recent_30d_vol_ward": 16.0,
+      "hist_mean_res_time_ward": 28.31523769981316
+    },
+    "44.0": {
+      "recent_30d_vol_ward": 5.0,
+      "hist_mean_res_time_ward": 27.701684705882354
+    },
+    "45.0": {
+      "recent_30d_vol_ward": 63.0,
+      "hist_mean_res_time_ward": 46.91678713503361
+    },
+    "46.0": {
+      "recent_30d_vol_ward": 7.0,
+      "hist_mean_res_time_ward": 19.601419749156427
+    },
+    "47.0": {
+      "recent_30d_vol_ward": 22.0,
+      "hist_mean_res_time_ward": 30.864899992062863
+    },
+    "48.0": {
+      "recent_30d_vol_ward": 32.0,
+      "hist_mean_res_time_ward": 32.86202067525589
+    },
+    "49.0": {
+      "recent_30d_vol_ward": 24.0,
+      "hist_mean_res_time_ward": 27.25938486477263
+    },
+    "50.0": {
+      "recent_30d_vol_ward": 34.0,
+      "hist_mean_res_time_ward": 36.545714727722775
+    }
+  }
+}

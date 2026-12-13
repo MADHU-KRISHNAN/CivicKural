@@ -5,6 +5,7 @@ import { useGeolocation } from '../hooks/useGeolocation';
 import CategoryBadge from '../components/CategoryBadge';
 import AudioRecorder from '../components/AudioRecorder';
 import offlineStorage from '../services/offlineStorage';
+import { useTranslation } from '../i18n';
 
 const detectCategoryFromText = (titleText: string, descText: string): IssueCategory => {
   const combined = `${titleText} ${descText}`.toLowerCase();
@@ -29,6 +30,7 @@ const detectCategoryFromText = (titleText: string, descText: string): IssueCateg
 };
 
 export const ReportIssuePage: React.FC = () => {
+  const { t, tCategory } = useTranslation();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -76,7 +78,7 @@ export const ReportIssuePage: React.FC = () => {
 
   const handleManualLocationSave = () => {
     if (!manualAddress.trim()) {
-      alert('Please enter an address or landmark');
+      alert(t('report.gpsManualAlert'));
       return;
     }
     setManualLocation(41.8781, -87.6298, manualAddress.trim());
@@ -87,17 +89,17 @@ export const ReportIssuePage: React.FC = () => {
     if (e) e.preventDefault();
 
     if (!title.trim()) {
-      setStatusNotification({ type: 'error', text: 'Please enter a title for your grievance.' });
+      setStatusNotification({ type: 'error', text: t('report.errTitleRequired') });
       return;
     }
 
     if (!description.trim() && !audioBlob) {
-      setStatusNotification({ type: 'error', text: 'Please provide either a written description or a voice note explanation.' });
+      setStatusNotification({ type: 'error', text: t('report.errDescRequired') });
       return;
     }
 
     if (!user) {
-      setStatusNotification({ type: 'error', text: 'User session not found. Please log in again.' });
+      setStatusNotification({ type: 'error', text: t('report.errSessionExpired') });
       navigate('/login');
       return;
     }
@@ -133,14 +135,14 @@ export const ReportIssuePage: React.FC = () => {
 
         setStatusNotification({
           type: 'warning',
-          text: `📡 You are currently offline. Report auto-classified as "${autoCategory}" & saved locally!`,
+          text: t('report.offlineSaved', { category: tCategory(autoCategory) }),
         });
 
         setTimeout(() => {
           navigate('/issues');
         }, 2500);
       } catch (err) {
-        setStatusNotification({ type: 'error', text: 'Failed to save report offline.' });
+        setStatusNotification({ type: 'error', text: t('report.errOfflineSave') });
       } finally {
         setSubmitting(false);
       }
@@ -164,13 +166,13 @@ export const ReportIssuePage: React.FC = () => {
       if (response.success) {
         setStatusNotification({
           type: 'success',
-          text: `🎉 Grievance registered successfully! Assigned to: ${response.data?.assignedDepartment || 'Concerned Authority'}`,
+          text: t('report.submitSuccess', { dept: response.data?.assignedDepartment || t('report.concernedAuthority') }),
         });
         setTimeout(() => {
           navigate('/issues');
         }, 1500);
       } else {
-        setStatusNotification({ type: 'error', text: response.error || 'Failed to submit grievance' });
+        setStatusNotification({ type: 'error', text: response.error || t('report.errSubmitFailed') });
       }
     } catch (error) {
       await offlineStorage.saveOfflineReport({
@@ -187,7 +189,7 @@ export const ReportIssuePage: React.FC = () => {
 
       setStatusNotification({
         type: 'warning',
-        text: 'Network error encountered. Report saved offline and queued for auto-sync.',
+        text: t('report.networkQueued'),
       });
       setTimeout(() => {
         navigate('/issues');
@@ -201,10 +203,10 @@ export const ReportIssuePage: React.FC = () => {
     <div className="page-wrapper-narrow">
       <div className="section-header text-center">
         <h1 className="section-title">
-          File a Civic Grievance
+          {t('report.title')}
         </h1>
         <p className="section-subtitle">
-          Multimodal intake: Text, Voice Notes, Photos & Precision GPS Tagging
+          {t('report.subtitle')}
         </p>
       </div>
 
@@ -235,21 +237,24 @@ export const ReportIssuePage: React.FC = () => {
       <div className="glass-card">
         <form onSubmit={handleSubmit} className="d-flex flex-col gap-4">
           
-          <div className="form-group">
+          <div className="form-group d-flex align-center gap-2 flex-wrap">
             <span className="badge badge-info">
-              System Categorized via AI
+              {t('report.aiBadge')}
             </span>
+            {(title.trim() || description.trim()) && (
+              <CategoryBadge category={detectCategoryFromText(title, description)} size="small" />
+            )}
           </div>
 
           {/* Title */}
           <div className="form-group">
             <label className="form-label" htmlFor="title">
-              2. Grievance Title *
+              {t('report.fieldTitleLabel')}
             </label>
             <input
               id="title"
               type="text"
-              placeholder="Concise summary of the civic problem..."
+              placeholder={t('report.fieldTitlePlaceholder')}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               disabled={submitting}
@@ -261,11 +266,11 @@ export const ReportIssuePage: React.FC = () => {
           {/* Description */}
           <div className="form-group">
             <label className="form-label" htmlFor="desc">
-              3. Detailed Explanation (Text and/or Voice Note) *
+              {t('report.fieldDescLabel')}
             </label>
             <textarea
               id="desc"
-              placeholder="Type description of the issue or record a voice note below..."
+              placeholder={t('report.fieldDescPlaceholder')}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               disabled={submitting}
@@ -287,13 +292,13 @@ export const ReportIssuePage: React.FC = () => {
           {/* Geolocation Tagging */}
           <div className="form-group">
             <label className="form-label">
-              4. Precision Browser GPS Geolocation Tag *
+              {t('report.fieldGpsLabel')}
             </label>
 
             <div style={{ background: 'var(--color-slate-50)', padding: '1rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-slate-200)' }}>
               <div className="d-flex justify-between align-center mb-2">
                 <span style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--color-slate-700)' }}>
-                  {location ? (location.isManual ? 'Manual Landmark Override' : 'High Accuracy GPS Tagged') : 'Location Status'}
+                  {location ? (location.isManual ? t('report.gpsManual') : t('report.gpsTagged')) : t('report.gpsStatus')}
                 </span>
                 <button
                   type="button"
@@ -302,7 +307,7 @@ export const ReportIssuePage: React.FC = () => {
                   className="btn-secondary"
                   style={{ padding: '0.25rem 0.75rem', fontSize: '0.75rem' }}
                 >
-                  {geoLoading ? 'Acquiring GPS...' : 'Re-capture Current Location'}
+                  {geoLoading ? t('report.gpsAcquiring') : t('report.gpsRecapture')}
                 </button>
               </div>
 
@@ -310,7 +315,8 @@ export const ReportIssuePage: React.FC = () => {
                 <div className="mt-2">
                   <p style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--color-slate-900)' }}>{location.address}</p>
                   <span style={{ fontSize: '0.75rem', color: 'var(--color-slate-500)', fontFamily: 'monospace' }}>
-                    Latitude: {location.latitude.toFixed(6)}, Longitude: {location.longitude.toFixed(6)} {location.accuracy && `(±${location.accuracy}m accuracy)`}
+                    {t('report.gpsLatLng', { lat: location.latitude.toFixed(6), lng: location.longitude.toFixed(6) })}{' '}
+                    {location.accuracy && t('report.gpsAccuracy', { meters: location.accuracy })}
                   </span>
                 </div>
               )}
@@ -323,18 +329,18 @@ export const ReportIssuePage: React.FC = () => {
               <div className="mt-4">
                 {!isManualMode ? (
                   <button type="button" onClick={() => setIsManualMode(true)} style={{ background: 'none', border: 'none', color: 'var(--color-primary)', fontSize: '0.875rem', fontWeight: 600, cursor: 'pointer' }}>
-                    Override with manual street address
+                    {t('report.gpsOverrideBtn')}
                   </button>
                 ) : (
                   <div className="d-flex gap-2 mt-2">
                     <input
                       type="text"
-                      placeholder="Enter street address or landmark..."
+                      placeholder={t('report.gpsManualPlaceholder')}
                       value={manualAddress}
                       onChange={(e) => setManualAddress(e.target.value)}
                       className="form-input"
                     />
-                    <button type="button" onClick={handleManualLocationSave} className="btn-primary">Save</button>
+                    <button type="button" onClick={handleManualLocationSave} className="btn-primary">{t('common.save')}</button>
                   </div>
                 )}
               </div>
@@ -344,12 +350,12 @@ export const ReportIssuePage: React.FC = () => {
           {/* Image Attachment */}
           <div className="form-group">
             <label className="form-label">
-              5. Photo Evidence Attachment (Optional)
+              {t('report.fieldPhotoLabel')}
             </label>
 
             <label htmlFor="photo-upload" style={{ display: 'block', border: '1px dashed var(--color-slate-300)', padding: '2rem', borderRadius: 'var(--radius-md)', textAlign: 'center', cursor: 'pointer', background: 'var(--color-slate-50)' }}>
               <span style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--color-slate-700)' }}>
-                {selectedPhoto ? 'Change Selected Evidence Photo' : 'Upload Evidence Photo (Drag & Drop or Pick File)'}
+                {selectedPhoto ? t('report.photoChange') : t('report.photoUpload')}
               </span>
               <input
                 id="photo-upload"
@@ -374,7 +380,7 @@ export const ReportIssuePage: React.FC = () => {
             className="btn-primary w-full justify-center mt-4"
             style={{ padding: '1rem', fontSize: '1rem' }}
           >
-            {submitting ? <span className="spinner" /> : 'Register Grievance Ticket'}
+            {submitting ? <span className="spinner" /> : t('report.submitBtn')}
           </button>
         </form>
       </div>

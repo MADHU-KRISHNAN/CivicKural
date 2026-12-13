@@ -1,7 +1,9 @@
+const mongoose = require('mongoose');
 const { validationResult } = require('express-validator');
 const Report = require('../models/Report');
 const User = require('../models/User');
 const logger = require('../config/logger');
+const NotificationService = require('../services/notificationService');
 
 // @desc    Assign report to staff
 // @route   PUT /api/staff/reports/:id/assign
@@ -20,6 +22,7 @@ const assignReport = async (req, res, next) => {
     }
 
     // Verify staff member exists and has appropriate role
+    let assignedUser = null;
     if (staffId) {
       const staff = await User.findById(staffId);
       if (!staff || staff.role !== 'staff') {
@@ -29,13 +32,26 @@ const assignReport = async (req, res, next) => {
         });
       }
       report.assignedStaffId = staffId;
+      assignedUser = staff;
     } else {
       // Self-assignment
       report.assignedStaffId = req.user.id;
+      assignedUser = req.user;
     }
 
+    report.interactionHistory = report.interactionHistory || [];
+    report.interactionHistory.push({
+      actorRole: req.user.role,
+      actorId: req.user.id,
+      actorName: req.user.name || 'Staff',
+      action: 'Assigned to Field Staff',
+      message: `Assigned to ${assignedUser?.name || 'Staff Member'}`,
+      timestamp: new Date()
+    });
+
     await report.save();
-    await report.populate('assignedStaffId', 'name staffId department');
+    await report.populate('assignedStaffId', 'name email staffId department');
+    await NotificationService.notifyAssignment(report, report.assignedStaffId);
 
     logger.info(`Report ${report.reportId} assigned to staff ${report.assignedStaffId}`);
 
@@ -86,14 +102,26 @@ const updateStatus = async (req, res, next) => {
       });
     }
 
+    const previousStatus = report.status;
     report.status = status;
 
     if (resolutionDetails) {
       report.resolutionDetails = resolutionDetails;
     }
 
-    if (estimatedResolutionDate) {
+    if (estimatedResolutionDate && !['Resolved', 'Closed'].includes(status)) {
       report.estimatedResolutionDate = new Date(estimatedResolutionDate);
+    }
+
+    if (previousStatus !== status) {
+      report.interactionHistory.push({
+        actorRole: req.user.role,
+        actorId: req.user.id,
+        actorName: req.user.name || 'Staff Member',
+        action: `Status updated to ${status}`,
+        message: resolutionDetails || '',
+        timestamp: new Date()
+      });
     }
 
     await report.save();
@@ -176,7 +204,7 @@ const getDashboard = async (req, res, next) => {
 
     // Get counts by status
     const statusCounts = await Report.aggregate([
-      { $match: { assignedStaffId: mongoose.Types.ObjectId(staffId) } },
+      { $match: { assignedStaffId: new mongoose.Types.ObjectId(staffId) } },
       { $group: { _id: '$status', count: { $sum: 1 } } }
     ]);
 

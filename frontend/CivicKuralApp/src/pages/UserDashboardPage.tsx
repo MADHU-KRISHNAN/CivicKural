@@ -4,12 +4,14 @@ import apiService, { Issue, User } from '../services/api';
 import CategoryBadge from '../components/CategoryBadge';
 import StatusBadge from '../components/StatusBadge';
 import { calculateSlaTimeDiff } from '../utils/slaTimeUtils';
+import { useTranslation } from '../i18n';
 
 export const UserDashboardPage: React.FC = () => {
   const [user, setUser] = useState<User | null>(null);
   const [issues, setIssues] = useState<Issue[]>([]);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
+  const { t, lang } = useTranslation();
 
   useEffect(() => {
     loadDashboardData();
@@ -40,15 +42,15 @@ export const UserDashboardPage: React.FC = () => {
       <div className="section-header d-flex justify-between align-center flex-wrap gap-4">
         <div>
           <h1 className="section-title">
-            Welcome back, {user?.name || 'Citizen'}
+            {t('dashboard.welcome', { name: user?.name || t('common.citizen') })}
           </h1>
           <p className="section-subtitle">
-            Track your submitted civic complaints and municipal updates
+            {t('dashboard.subtitle')}
           </p>
         </div>
 
         <Link to="/report" className="btn-primary">
-          Report New Issue
+          {t('dashboard.reportNew')}
         </Link>
       </div>
 
@@ -56,44 +58,44 @@ export const UserDashboardPage: React.FC = () => {
       <div className="grid-stats">
         <div className="stat-card" style={{ borderTopColor: 'var(--color-primary)' }}>
           <span className="stat-value">{issues.length}</span>
-          <span className="stat-label">Total Submissions</span>
+          <span className="stat-label">{t('dashboard.totalSubmissions')}</span>
         </div>
 
         <div className="stat-card" style={{ borderTopColor: 'var(--color-warning)' }}>
           <span className="stat-value">{inProgressCount}</span>
-          <span className="stat-label">In Progress</span>
+          <span className="stat-label">{t('dashboard.inProgress')}</span>
         </div>
 
         <div className="stat-card" style={{ borderTopColor: 'var(--color-success)' }}>
           <span className="stat-value">{resolvedCount}</span>
-          <span className="stat-label">Resolved</span>
+          <span className="stat-label">{t('dashboard.resolved')}</span>
         </div>
 
         <div className="stat-card" style={{ borderTopColor: 'var(--color-slate-400)' }}>
           <span className="stat-value">{reportedCount}</span>
-          <span className="stat-label">Pending Review</span>
+          <span className="stat-label">{t('dashboard.pendingReview')}</span>
         </div>
       </div>
 
       {/* Recent Submissions Feed */}
       <div className="glass-card mt-4">
         <div className="d-flex justify-between align-center mb-4">
-          <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--color-slate-900)' }}>My Submitted Grievances</h2>
+          <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--color-slate-900)' }}>{t('dashboard.mySubmitted')}</h2>
           <Link to="/issues" style={{ color: 'var(--color-primary)', fontSize: '0.875rem', fontWeight: 600 }}>
-            View All &rarr;
+            {t('dashboard.viewAll')}
           </Link>
         </div>
 
         {loading ? (
           <div className="text-center mt-4">
             <span className="spinner spinner-dark" />
-            <p className="mt-4" style={{ color: 'var(--color-slate-500)' }}>Loading your dashboard...</p>
+            <p className="mt-4" style={{ color: 'var(--color-slate-500)' }}>{t('dashboard.loading')}</p>
           </div>
         ) : issues.length === 0 ? (
           <div className="text-center" style={{ padding: '2rem 1rem' }}>
-            <p style={{ fontSize: '1.125rem', fontWeight: 600, color: 'var(--color-slate-900)', marginBottom: '0.5rem' }}>No grievances reported yet</p>
-            <p style={{ fontSize: '0.875rem', color: 'var(--color-slate-500)', marginBottom: '1.5rem' }}>Notice a civic problem in your area? Report it to local authorities.</p>
-            <Link to="/report" className="btn-primary">Report an Issue</Link>
+            <p style={{ fontSize: '1.125rem', fontWeight: 600, color: 'var(--color-slate-900)', marginBottom: '0.5rem' }}>{t('dashboard.emptyTitle')}</p>
+            <p style={{ fontSize: '0.875rem', color: 'var(--color-slate-500)', marginBottom: '1.5rem' }}>{t('dashboard.emptySubtitle')}</p>
+            <Link to="/report" className="btn-primary">{t('dashboard.emptyCta')}</Link>
           </div>
         ) : (
           <div className="d-flex flex-col gap-4">
@@ -119,7 +121,7 @@ export const UserDashboardPage: React.FC = () => {
                   <StatusBadge status={issue.status} />
                   {issue.sla && (
                     (() => {
-                      const slaTime = calculateSlaTimeDiff(issue.sla.expectedResolutionDate, issue.sla.isBreached);
+                      const slaTime = calculateSlaTimeDiff(issue.sla.expectedResolutionDate, issue.sla.isBreached, lang);
                       return (
                         <span style={{
                           fontSize: '0.7rem',

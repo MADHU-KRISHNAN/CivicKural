@@ -1,5 +1,6 @@
 import React from 'react';
 import { IssueCategory } from '../services/api';
+import { useTranslation } from '../i18n';
 
 interface CategoryBadgeProps {
   category: IssueCategory;
@@ -12,6 +13,8 @@ export const CategoryBadge: React.FC<CategoryBadgeProps> = ({
   showIcon = true,
   size = 'medium',
 }) => {
+  const { tCategory } = useTranslation();
+
   const getBadgeClass = (cat: IssueCategory) => {
     switch (cat) {
       case 'SANITATION_HYGIENE': return 'badge-success';
@@ -29,7 +32,7 @@ export const CategoryBadge: React.FC<CategoryBadgeProps> = ({
   return (
     <span className={baseClass}>
       {showIcon && <span>•</span>}
-      <span>{category}</span>
+      <span>{tCategory(category)}</span>
     </span>
   );
 };

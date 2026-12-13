@@ -1,15 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import apiService, { UserRole } from '../services/api';
+import LanguageToggle from '../components/LanguageToggle';
+import { useTranslation } from '../i18n';
 
 export const LoginScreen: React.FC = () => {
+  const { t } = useTranslation();
   const [portalRole, setPortalRole] = useState<UserRole>('citizen');
   const [mode, setMode] = useState<'login' | 'register'>('login');
   
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('password123');
-  const [department, setDepartment] = useState('Sanitation Oversight');
+  const [department] = useState('Sanitation Oversight');
   
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -34,17 +37,17 @@ export const LoginScreen: React.FC = () => {
     setErrorMessage('');
 
     if (!email.trim()) {
-      setErrorMessage('Please provide a valid email address');
+      setErrorMessage(t('login.errInvalidEmail'));
       return;
     }
 
     if (password.length < 6) {
-      setErrorMessage('Password must be at least 6 characters long');
+      setErrorMessage(t('login.errPasswordLength'));
       return;
     }
 
     if (mode === 'register' && !name.trim()) {
-      setErrorMessage('Please provide your full name');
+      setErrorMessage(t('login.errMissingName'));
       return;
     }
 
@@ -58,7 +61,7 @@ export const LoginScreen: React.FC = () => {
           const target = redirectPath || (userRole === 'admin' ? '/admin' : userRole === 'staff' ? '/staff' : '/dashboard');
           navigate(target, { replace: true });
         } else {
-          setErrorMessage(res.error || 'Authentication failed. Please check your credentials.');
+          setErrorMessage(res.error || t('login.errAuthFailed'));
         }
       } else {
         const res = await apiService.register({
@@ -75,11 +78,11 @@ export const LoginScreen: React.FC = () => {
           const target = redirectPath || (userRole === 'admin' ? '/admin' : userRole === 'staff' ? '/staff' : '/dashboard');
           navigate(target, { replace: true });
         } else {
-          setErrorMessage(res.error || 'Registration failed. Email may already be in use.');
+          setErrorMessage(res.error || t('login.errRegisterFailed'));
         }
       }
     } catch (err: any) {
-      setErrorMessage(err?.message || 'Network error occurred. Please try again.');
+      setErrorMessage(err?.message || t('login.errNetwork'));
     } finally {
       setLoading(false);
     }
@@ -96,10 +99,10 @@ export const LoginScreen: React.FC = () => {
         const target = redirectPath || (userRole === 'admin' ? '/admin' : userRole === 'staff' ? '/staff' : '/dashboard');
         navigate(target, { replace: true });
       } else {
-        setErrorMessage(res.error || 'Demo login failed.');
+        setErrorMessage(res.error || t('login.errDemoFailed'));
       }
     } catch (err: any) {
-      setErrorMessage(err?.message || 'Demo login failed.');
+      setErrorMessage(err?.message || t('login.errDemoFailed'));
     } finally {
       setLoading(false);
     }
@@ -109,25 +112,25 @@ export const LoginScreen: React.FC = () => {
     switch (portalRole) {
       case 'admin':
         return {
-          title: 'Administrator Portal',
+          title: t('login.adminTitle'),
           accentColor: '#1e3a8a', // Navy/Blue
           icon: '🛡️',
-          desc: 'City-wide dispatch, user management, SLA analytics, and proof arbitration.'
+          desc: t('login.adminDesc')
         };
       case 'staff':
         return {
-          title: 'Staff Portal',
+          title: t('login.staffTitle'),
           accentColor: '#10b981', // Emerald/Green
           icon: '👷',
-          desc: 'View assigned ward tickets, upload work proof, and update status.'
+          desc: t('login.staffDesc')
         };
       case 'citizen':
       default:
         return {
-          title: 'Citizen Portal',
+          title: t('login.citizenTitle'),
           accentColor: '#64748b', // Neutral Slate
           icon: '👤',
-          desc: 'Report community issues, upload proof, and track resolution progress.'
+          desc: t('login.citizenDesc')
         };
     }
   };
@@ -137,10 +140,15 @@ export const LoginScreen: React.FC = () => {
   return (
     <div style={styles.container}>
       <div style={styles.cardWrapper}>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '12px' }}>
+          <div style={{ background: '#0f172a', borderRadius: '9999px', padding: '2px' }}>
+            <LanguageToggle variant="compact" />
+          </div>
+        </div>
         <div style={styles.header}>
           <div style={{ fontSize: '42px', marginBottom: '8px' }}>🏛️</div>
-          <h1 style={styles.title}>CivicKural</h1>
-          <p style={styles.subtitle}>AI-Powered Civic Governance Platform</p>
+          <h1 style={styles.title}>{t('common.brandName')}</h1>
+          <p style={styles.subtitle}>{t('login.subtitle')}</p>
         </div>
 
         {/* Portal Selection Tabs */}
@@ -149,26 +157,26 @@ export const LoginScreen: React.FC = () => {
             onClick={() => { setPortalRole('citizen'); setMode('login'); setErrorMessage(''); }}
             style={{ ...styles.portalTab, ...(portalRole === 'citizen' ? { ...styles.portalTabActive, borderColor: '#64748b', color: '#64748b' } : {}) }}
           >
-            👤 Citizen
+            {t('login.tabCitizen')}
           </button>
           <button
             onClick={() => { setPortalRole('staff'); setMode('login'); setErrorMessage(''); }}
             style={{ ...styles.portalTab, ...(portalRole === 'staff' ? { ...styles.portalTabActive, borderColor: '#10b981', color: '#10b981' } : {}) }}
           >
-            👷 Staff
+            {t('login.tabStaff')}
           </button>
           <button
             onClick={() => { setPortalRole('admin'); setMode('login'); setErrorMessage(''); }}
             style={{ ...styles.portalTab, ...(portalRole === 'admin' ? { ...styles.portalTabActive, borderColor: '#1e3a8a', color: '#1e3a8a' } : {}) }}
           >
-            🛡️ Admin
+            {t('login.tabAdmin')}
           </button>
         </div>
 
         <div style={{ ...styles.card, borderTop: `4px solid ${config.accentColor}` }}>
           
           <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-             <h2 style={{ fontSize: '20px', fontWeight: 'bold', color: '#fff', marginBottom: '4px' }}>
+             <h2 style={{ fontSize: '20px', fontWeight: 'bold', color: 'var(--color-slate-900)', marginBottom: '4px' }}>
                {config.icon} {config.title}
              </h2>
              <p style={{ fontSize: '13px', color: 'var(--color-slate-600)' }}>{config.desc}</p>
@@ -181,27 +189,27 @@ export const LoginScreen: React.FC = () => {
                 type="button"
                 style={{
                   ...styles.toggleBtn,
-                  ...(mode === 'login' ? { ...styles.toggleBtnActive, backgroundColor: config.accentColor } : {}),
+                  ...(mode === 'login' ? { ...styles.toggleBtnActive, backgroundColor: config.accentColor, color: '#ffffff' } : {}),
                 }}
                 onClick={() => {
                   setMode('login');
                   setErrorMessage('');
                 }}
               >
-                Sign In
+                {t('login.signIn')}
               </button>
               <button
                 type="button"
                 style={{
                   ...styles.toggleBtn,
-                  ...(mode === 'register' ? { ...styles.toggleBtnActive, backgroundColor: config.accentColor } : {}),
+                  ...(mode === 'register' ? { ...styles.toggleBtnActive, backgroundColor: config.accentColor, color: '#ffffff' } : {}),
                 }}
                 onClick={() => {
                   setMode('register');
                   setErrorMessage('');
                 }}
               >
-                Create Account
+                {t('login.createAccount')}
               </button>
             </div>
           )}
@@ -215,14 +223,14 @@ export const LoginScreen: React.FC = () => {
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column' }}>
             {mode === 'register' && (
               <div style={styles.inputGroup}>
-                <label style={styles.label} htmlFor="name-input">Full Name</label>
+                <label style={styles.label} htmlFor="name-input">{t('login.fullNameLabel')}</label>
                 <input
                   id="name-input"
                   style={styles.input}
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Aarav Sharma"
+                  placeholder={t('login.fullNamePlaceholder')}
                   disabled={loading}
                   required
                 />
@@ -230,28 +238,28 @@ export const LoginScreen: React.FC = () => {
             )}
 
             <div style={styles.inputGroup}>
-              <label style={styles.label} htmlFor="email-input">Email Address</label>
+              <label style={styles.label} htmlFor="email-input">{t('login.emailLabel')}</label>
               <input
                 id="email-input"
                 style={styles.input}
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@domain.com"
+                placeholder={t('login.emailPlaceholder')}
                 disabled={loading}
                 required
               />
             </div>
 
             <div style={styles.inputGroup}>
-              <label style={styles.label} htmlFor="password-input">Password</label>
+              <label style={styles.label} htmlFor="password-input">{t('login.passwordLabel')}</label>
               <input
                 id="password-input"
                 style={styles.input}
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="At least 6 characters"
+                placeholder={t('login.passwordPlaceholder')}
                 disabled={loading}
                 required
               />
@@ -262,17 +270,18 @@ export const LoginScreen: React.FC = () => {
               style={{
                 ...styles.submitBtn,
                 backgroundColor: config.accentColor,
+                color: '#ffffff',
                 ...(loading ? styles.buttonDisabled : {}),
               }}
               disabled={loading}
             >
-              {loading ? 'Authenticating...' : mode === 'login' ? `Sign In to ${config.title}` : 'Register Account'}
+              {loading ? t('login.authenticating') : mode === 'login' ? t('login.signInTo', { portal: config.title }) : t('login.registerAccount')}
             </button>
           </form>
 
           {/* Quick Demo Shortcuts */}
           <div style={styles.demoSection}>
-            <p style={styles.demoTitle}>⚡ One-Click Demo Access</p>
+            <p style={styles.demoTitle}>{t('login.demoTitle')}</p>
             <div style={styles.demoBtnGroup}>
               <button
                 type="button"
@@ -280,7 +289,7 @@ export const LoginScreen: React.FC = () => {
                 onClick={handleDemoLogin}
                 disabled={loading}
               >
-                One-Click {config.title} Login
+                {t('login.demoButton', { portal: config.title })}
               </button>
             </div>
           </div>

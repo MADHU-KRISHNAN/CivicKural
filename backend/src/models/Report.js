@@ -232,7 +232,8 @@ const reportSchema = new mongoose.Schema({
     isWebDuplicate: { type: Boolean, default: false },
     authenticityScore: { type: Number, default: 100 },
     flags: [{ type: String }],
-    cameraModel: String
+    cameraModel: String,
+    extractionSource: { type: String, enum: ['exifr', 'none'], default: 'none' }
   },
 
   // Simulated AI Pipeline Fields
@@ -256,6 +257,17 @@ const reportSchema = new mongoose.Schema({
     min: 0,
     max: 1
   },
+  trustTier: {
+    type: String,
+    enum: ['HIGH_INTEGRITY', 'STANDARD', 'LOW_TRUST_SPAM'],
+    default: 'STANDARD'
+  },
+  trustPillarBreakdown: {
+    exifScore: { type: Number, default: 0 },
+    geoScore: { type: Number, default: 0 },
+    reputationScore: { type: Number, default: 0 },
+    consistencyScore: { type: Number, default: 0 }
+  },
   tier1: String,
   tier2: String,
   tier3: String,
@@ -274,6 +286,7 @@ const reportSchema = new mongoose.Schema({
   },
   // SLA Forecasting fields
   sla: {
+    baseHours: { type: Number },
     forecastedHours: { type: Number, default: 24 },
     expectedResolutionDate: { type: Date },
     isBreached: { type: Boolean, default: false },

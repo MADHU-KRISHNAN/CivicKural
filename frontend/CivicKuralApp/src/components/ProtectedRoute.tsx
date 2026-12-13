@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import apiService, { User, UserRole } from '../services/api';
+import { useTranslation } from '../i18n';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -9,6 +10,7 @@ interface ProtectedRouteProps {
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowedRoles }) => {
   const location = useLocation();
+  const { t } = useTranslation();
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<User | null>(null);
 
@@ -30,7 +32,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, allowe
       <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
         <div style={{ textAlign: 'center', color: '#64748b' }}>
           <div className="spinner" style={{ marginBottom: '12px' }} />
-          <p style={{ fontSize: '14px', fontWeight: '500' }}>Verifying Access Credentials...</p>
+          <p style={{ fontSize: '14px', fontWeight: '500' }}>{t('protected.verifying')}</p>
         </div>
       </div>
     );

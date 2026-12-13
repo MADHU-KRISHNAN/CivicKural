@@ -13,9 +13,11 @@ const {
   getNearbyReports,
   upvoteReport,
   escalateReport,
-  getEscalations
+  getEscalations,
+  getHotspots,
+  refreshHotspots
 } = require('../controllers/reportController');
-const { protect, optionalAuth } = require('../middleware/auth');
+const { protect, authorize, optionalAuth } = require('../middleware/auth');
 const { upload, processImages } = require('../middleware/upload');
 const Report = require('../models/Report');
 
@@ -190,6 +192,8 @@ router.route('/')
   .post(protect, upload, processImages, createReportValidation, createReport);
 
 router.get('/escalations', protect, getEscalations);
+router.get('/hotspots', protect, getHotspots);
+router.post('/hotspots/refresh', protect, authorize('admin', 'staff'), refreshHotspots);
 
 router.route('/:id')
   .get(optionalAuth, getReport)

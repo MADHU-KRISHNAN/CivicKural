@@ -1,5 +1,6 @@
 import React from 'react';
 import { IssueStatus, PriorityLevel } from '../services/api';
+import { useTranslation } from '../i18n';
 
 interface StatusBadgeProps {
   status?: IssueStatus;
@@ -12,6 +13,8 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
   priority,
   type = 'status',
 }) => {
+  const { t, tPriority, tStatus } = useTranslation();
+
   if (type === 'priority' && priority) {
     const priorityConfig: Record<PriorityLevel, string> = {
       Low: 'badge-neutral',
@@ -22,7 +25,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
 
     return (
       <span className={`badge ${priorityConfig[priority]}`}>
-        {priority} Priority
+        {t('priorities.badgeLabel', { level: tPriority(priority) })}
       </span>
     );
   }
@@ -38,7 +41,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
 
     return (
       <span className={`badge ${statusConfig[status]}`}>
-        • {status}
+        • {tStatus(status)}
       </span>
     );
   }

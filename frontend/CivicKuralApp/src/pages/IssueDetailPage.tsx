@@ -4,9 +4,11 @@ import apiService, { Issue, User } from '../services/api';
 import CategoryBadge from '../components/CategoryBadge';
 import StatusBadge from '../components/StatusBadge';
 import { calculateSlaTimeDiff } from '../utils/slaTimeUtils';
+import { useTranslation } from '../i18n';
 
 export const IssueDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
+  const { t, tRole, lang } = useTranslation();
   const [issue, setIssue] = useState<Issue | null>(null);
   const [loading, setLoading] = useState(true);
   const [newComment, setNewComment] = useState('');
@@ -66,9 +68,9 @@ export const IssueDetailPage: React.FC = () => {
     if (res.success && res.data) {
       setIssue(res.data);
       setEscalationReason('');
-      alert('Issue escalated to supervisor successfully.');
+      alert(t('detail.escalateSuccess'));
     } else {
-      alert(res.error || 'Failed to escalate issue');
+      alert(res.error || t('detail.escalateError'));
     }
     setEscalationSubmitting(false);
   };
@@ -108,7 +110,7 @@ export const IssueDetailPage: React.FC = () => {
       setProofFile(null);
       setProofNotes('');
     } else {
-      alert(res.error || 'Failed to submit proof');
+      alert(res.error || t('detail.proofError'));
     }
     setProofSubmitting(false);
   };
@@ -120,7 +122,7 @@ export const IssueDetailPage: React.FC = () => {
     if (res.success && res.data) {
       setIssue(res.data);
     } else {
-      alert(res.error || 'Verification failed');
+      alert(res.error || t('detail.verifyError'));
     }
     setVerificationSubmitting(false);
   };
@@ -129,7 +131,7 @@ export const IssueDetailPage: React.FC = () => {
     return (
       <div style={{ padding: '60px', textAlign: 'center', color: 'var(--color-slate-500)' }}>
         <span className="spinner spinner-dark" />
-        <p style={{ marginTop: '12px' }}>Loading grievance details...</p>
+        <p style={{ marginTop: '12px' }}>{t('detail.loading')}</p>
       </div>
     );
   }
@@ -137,9 +139,9 @@ export const IssueDetailPage: React.FC = () => {
   if (!issue) {
     return (
       <div className="page-wrapper-narrow text-center">
-        <h2 className="section-title">Grievance Not Found</h2>
-        <p className="section-subtitle mb-4">The requested issue does not exist or has been removed.</p>
-        <Link to="/issues" className="btn-primary">Back to Issues</Link>
+        <h2 className="section-title">{t('detail.notFoundTitle')}</h2>
+        <p className="section-subtitle mb-4">{t('detail.notFoundDesc')}</p>
+        <Link to="/issues" className="btn-primary">{t('detail.backToIssues')}</Link>
       </div>
     );
   }
@@ -154,21 +156,21 @@ export const IssueDetailPage: React.FC = () => {
         onClick={() => navigate(-1)}
         style={{ background: 'transparent', border: 'none', color: 'var(--color-primary)', fontSize: '0.875rem', fontWeight: 600, cursor: 'pointer', marginBottom: '1.25rem' }}
       >
-        &larr; Back to Explorer
+        {t('detail.backToExplorer')}
       </button>
 
       {/* Main Issue Card */}
       <div className="glass-card mb-4">
         <div className="d-flex justify-between align-center flex-wrap gap-2 mb-4">
           <CategoryBadge category={issue.category} size="large" />
-          <div className="d-flex gap-2 align-center">
+          <div className="d-flex gap-2 align-center flex-wrap">
             {issue.trustScore !== undefined && (
               <span style={{ 
                 background: issue.trustScore >= 0.8 ? 'var(--color-success-light)' : 'var(--color-slate-100)', 
                 color: issue.trustScore >= 0.8 ? 'var(--color-success-dark)' : 'var(--color-slate-700)',
                 padding: '4px 8px', borderRadius: '4px', fontSize: '0.75rem', fontWeight: 600, border: '1px solid'
               }}>
-                Trust Score: {(issue.trustScore * 100).toFixed(0)}%
+                {t('detail.trustScoreBadge', { score: (issue.trustScore * 100).toFixed(0) })}
               </span>
             )}
             {issue.multiCitizenConfirmations !== undefined && issue.multiCitizenConfirmations > 0 && (
@@ -177,7 +179,7 @@ export const IssueDetailPage: React.FC = () => {
                 color: 'var(--color-primary-dark)',
                 padding: '4px 8px', borderRadius: '4px', fontSize: '0.75rem', fontWeight: 600, border: '1px solid rgba(37,99,235,0.2)'
               }}>
-                {issue.multiCitizenConfirmations} Confirmations
+                {t('detail.confirmationsBadge', { count: issue.multiCitizenConfirmations })}
               </span>
             )}
             <StatusBadge priority={issue.priority} type="priority" />
@@ -201,17 +203,17 @@ export const IssueDetailPage: React.FC = () => {
 
         {/* Location Box */}
         <div style={{ background: 'var(--color-slate-50)', padding: '1rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-slate-200)', marginBottom: '1.5rem' }}>
-          <h4 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-slate-900)', marginBottom: '0.25rem' }}>Geolocation Tag</h4>
+          <h4 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-slate-900)', marginBottom: '0.25rem' }}>{t('detail.geolocationTag')}</h4>
           <p style={{ fontSize: '0.875rem', color: 'var(--color-slate-700)', marginBottom: '0.25rem' }}>{issue.location.address || 'New Delhi, India'}</p>
           <span style={{ fontSize: '0.75rem', fontFamily: 'monospace', color: 'var(--color-slate-500)' }}>
-            Lat: {issue.location.latitude.toFixed(6)}, Lng: {issue.location.longitude.toFixed(6)}
+            {t('report.gpsLatLng', { lat: issue.location.latitude.toFixed(6), lng: issue.location.longitude.toFixed(6) })}
           </span>
         </div>
 
         {/* Resolution Proof Section */}
         {issue.resolutionProof && (issue.status === 'Pending Verification' || issue.status === 'Resolved') && (
           <div style={{ background: 'var(--color-success-light)', padding: '1rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-success)', marginBottom: '1.5rem' }}>
-            <h4 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-success-dark)', marginBottom: '0.5rem' }}>Proof of Resolution</h4>
+            <h4 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-success-dark)', marginBottom: '0.5rem' }}>{t('detail.proofOfResolution')}</h4>
             <p style={{ fontSize: '0.875rem', color: 'var(--color-slate-800)', marginBottom: '1rem' }}>{issue.resolutionProof.notes}</p>
             {issue.resolutionProof.photoUrl && (
               <div style={{ borderRadius: 'var(--radius-sm)', overflow: 'hidden', maxHeight: '200px', border: '1px solid var(--color-success)' }}>
@@ -222,10 +224,10 @@ export const IssueDetailPage: React.FC = () => {
             {/* Verification Actions for Admin/Owner */}
             {issue.status === 'Pending Verification' && isAdminOrOwner && (
                <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid var(--color-success)' }}>
-                  <h5 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-slate-900)', marginBottom: '0.5rem' }}>Verify Resolution</h5>
+                  <h5 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-slate-900)', marginBottom: '0.5rem' }}>{t('detail.verifyResolution')}</h5>
                   <input
                     type="text"
-                    placeholder="Add verification comments (optional)..."
+                    placeholder={t('detail.verifyPlaceholder')}
                     value={verificationComments}
                     onChange={(e) => setVerificationComments(e.target.value)}
                     className="form-input mb-2"
@@ -237,7 +239,7 @@ export const IssueDetailPage: React.FC = () => {
                       onClick={() => handleVerification('Verified')}
                       disabled={verificationSubmitting}
                     >
-                      Approve & Resolve
+                      {t('detail.approveResolve')}
                     </button>
                     <button 
                       className="btn-primary" 
@@ -245,7 +247,7 @@ export const IssueDetailPage: React.FC = () => {
                       onClick={() => handleVerification('Rejected')}
                       disabled={verificationSubmitting}
                     >
-                      Reject & Reopen
+                      {t('detail.rejectReopen')}
                     </button>
                   </div>
                </div>
@@ -256,10 +258,10 @@ export const IssueDetailPage: React.FC = () => {
         {/* Staff Proof Submission Form */}
         {isStaff && (issue.status === 'In Progress' || issue.status === 'Reported') && (
           <form onSubmit={handleProofSubmit} style={{ background: 'var(--color-slate-50)', padding: '1rem', borderRadius: 'var(--radius-md)', border: '1px dashed var(--color-primary)', marginBottom: '1.5rem' }}>
-            <h4 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-primary-dark)', marginBottom: '0.5rem' }}>Submit Resolution Proof</h4>
+            <h4 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-primary-dark)', marginBottom: '0.5rem' }}>{t('detail.submitProofHeading')}</h4>
             <div className="form-group mb-2">
               <textarea
-                placeholder="Describe how the issue was resolved..."
+                placeholder={t('detail.submitProofPlaceholder')}
                 value={proofNotes}
                 onChange={(e) => setProofNotes(e.target.value)}
                 className="form-input"
@@ -276,7 +278,7 @@ export const IssueDetailPage: React.FC = () => {
               />
             </div>
             <button type="submit" disabled={proofSubmitting} className="btn-primary w-full">
-              {proofSubmitting ? 'Submitting...' : 'Submit Proof for Verification'}
+              {proofSubmitting ? t('common.submitting') : t('detail.submitProofBtn')}
             </button>
           </form>
         )}
@@ -284,13 +286,13 @@ export const IssueDetailPage: React.FC = () => {
         {/* Staff Escalation Form */}
         {isStaff && issue.status !== 'Resolved' && currentUser?.staffTier === 1 && issue.sla?.escalationLevel === 0 && (
           <form onSubmit={handleEscalate} style={{ background: 'var(--color-warning-light)', padding: '1rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-warning)', marginBottom: '1.5rem' }}>
-            <h4 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-warning-dark)', marginBottom: '0.5rem' }}>⚠ Escalate to Supervisor</h4>
+            <h4 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-warning-dark)', marginBottom: '0.5rem' }}>{t('detail.escalateHeading')}</h4>
             <p style={{ fontSize: '0.75rem', color: 'var(--color-slate-700)', marginBottom: '1rem' }}>
-              If this issue requires higher authority approval or resources beyond your capacity, you can escalate it to your direct supervisor.
+              {t('detail.escalateHelp')}
             </p>
             <div className="form-group mb-2">
               <textarea
-                placeholder="Reason for escalation..."
+                placeholder={t('detail.escalatePlaceholder')}
                 value={escalationReason}
                 onChange={(e) => setEscalationReason(e.target.value)}
                 className="form-input"
@@ -299,7 +301,7 @@ export const IssueDetailPage: React.FC = () => {
               />
             </div>
             <button type="submit" disabled={escalationSubmitting} className="btn-primary w-full" style={{ background: 'var(--color-warning-dark)', borderColor: 'var(--color-warning-dark)' }}>
-              {escalationSubmitting ? 'Escalating...' : 'Escalate Issue'}
+              {escalationSubmitting ? t('detail.escalating') : t('detail.escalateBtn')}
             </button>
           </form>
         )}
@@ -308,16 +310,16 @@ export const IssueDetailPage: React.FC = () => {
         <div className="d-flex justify-between align-center flex-wrap gap-4" style={{ paddingTop: '1rem', borderTop: '1px solid var(--color-slate-200)' }}>
           <div>
             <span style={{ fontSize: '0.875rem', color: 'var(--color-slate-500)', display: 'block' }}>
-              Department: <strong style={{ color: 'var(--color-primary)' }}>{issue.assignedDepartment || 'Pending'}</strong>
+              {t('detail.department')} <strong style={{ color: 'var(--color-primary)' }}>{issue.assignedDepartment || t('common.pending')}</strong>
             </span>
             {issue.assignedStaffName && (
               <span style={{ fontSize: '0.875rem', color: 'var(--color-slate-500)', display: 'block', marginTop: '0.25rem' }}>
-                Assigned Officer: <strong style={{ color: 'var(--color-slate-900)' }}>{issue.assignedStaffName}</strong>
+                {t('detail.assignedOfficer')} <strong style={{ color: 'var(--color-slate-900)' }}>{issue.assignedStaffName}</strong>
                 {issue.assignedStaffPhone && ` (${issue.assignedStaffPhone})`}
               </span>
             )}
             <span style={{ fontSize: '0.75rem', color: 'var(--color-slate-400)', display: 'block', marginTop: '0.25rem' }}>
-              Reported on: {new Date(issue.createdAt).toLocaleString()}
+              {t('detail.reportedOn')} {new Date(issue.createdAt).toLocaleString()}
             </span>
           </div>
 
@@ -326,7 +328,7 @@ export const IssueDetailPage: React.FC = () => {
             onClick={handleUpvote}
             className="btn-primary"
           >
-            <span>Support / Upvote</span>
+            <span>{t('detail.upvoteBtn')}</span>
             <span>({issue.upvotes})</span>
           </button>
         </div>
@@ -334,7 +336,7 @@ export const IssueDetailPage: React.FC = () => {
         {/* Admin Notes */}
         {issue.adminNotes && (
           <div style={{ marginTop: '1.25rem', padding: '1rem', background: 'var(--color-warning-light)', borderRadius: 'var(--radius-md)', borderLeft: '4px solid var(--color-warning-dark)' }}>
-            <h4 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-warning-dark)', marginBottom: '0.25rem' }}>Authority Resolution Update:</h4>
+            <h4 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-warning-dark)', marginBottom: '0.25rem' }}>{t('detail.authorityUpdate')}</h4>
             <p style={{ fontSize: '0.875rem', color: 'var(--color-slate-800)' }}>{issue.adminNotes}</p>
           </div>
         )}
@@ -345,7 +347,7 @@ export const IssueDetailPage: React.FC = () => {
         <div className="glass-card mb-4" style={{ border: issue.sla.isBreached ? '2px solid var(--color-danger)' : '1px solid var(--color-slate-200)' }}>
           <div className="d-flex justify-between align-center flex-wrap gap-2 mb-4">
             <h3 style={{ fontSize: '1.125rem', fontWeight: 700, color: 'var(--color-slate-900)', margin: 0 }}>
-              ⏱️ SLA Resolution Forecast
+              {t('detail.slaForecastTitle')}
             </h3>
             {issue.sla.isBreached ? (
               <span style={{
@@ -357,7 +359,7 @@ export const IssueDetailPage: React.FC = () => {
                 fontWeight: 700,
                 animation: 'pulse 2s infinite'
               }}>
-                🚨 SLA BREACHED
+                {t('detail.slaBreached')}
               </span>
             ) : (
               <span style={{
@@ -368,7 +370,7 @@ export const IssueDetailPage: React.FC = () => {
                 fontSize: '0.75rem',
                 fontWeight: 700
               }}>
-                ✅ On Track
+                {t('detail.slaOnTrack')}
               </span>
             )}
           </div>
@@ -380,7 +382,7 @@ export const IssueDetailPage: React.FC = () => {
                 {issue.sla.forecastedHours}h
               </span>
               <span style={{ fontSize: '0.75rem', color: 'var(--color-slate-500)', fontWeight: 600 }}>
-                Forecasted SLA
+                {t('detail.forecastedSla')}
               </span>
             </div>
 
@@ -390,21 +392,21 @@ export const IssueDetailPage: React.FC = () => {
                 {new Date(issue.sla.expectedResolutionDate).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
               </span>
               <span style={{ fontSize: '0.75rem', color: 'var(--color-slate-500)', fontWeight: 600 }}>
-                Expected By
+                {t('detail.expectedBy')}
               </span>
             </div>
 
             {/* Time Remaining / Overdue */}
             <div style={{ background: issue.sla.isBreached ? 'rgba(239,68,68,0.1)' : 'rgba(34,197,94,0.1)', padding: '1rem', borderRadius: 'var(--radius-md)', textAlign: 'center' }}>
               {(() => {
-                const slaTime = calculateSlaTimeDiff(issue.sla.expectedResolutionDate, issue.sla.isBreached);
+                const slaTime = calculateSlaTimeDiff(issue.sla.expectedResolutionDate, issue.sla.isBreached, lang);
                 return (
                   <>
                     <span style={{ fontSize: '1rem', fontWeight: 800, color: slaTime.isOverdue ? 'var(--color-danger)' : 'var(--color-success)', display: 'block' }}>
                       {slaTime.label}
                     </span>
                     <span style={{ fontSize: '0.75rem', color: 'var(--color-slate-500)', fontWeight: 600 }}>
-                      {slaTime.isOverdue ? 'Overdue' : 'Time Remaining'}
+                      {slaTime.isOverdue ? t('detail.overdue') : t('detail.timeRemaining')}
                     </span>
                   </>
                 );
@@ -413,12 +415,12 @@ export const IssueDetailPage: React.FC = () => {
 
             {/* Escalation Level */}
             {issue.sla.escalationLevel > 0 && (
-              <div style={{ background: 'rgba(245,158,11,0.1)', padding: '1rem', borderRadius: 'var(--radius-md)', textAlign: 'center' }}>
-                <span style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--color-warning-dark)', display: 'block' }}>
-                  Level {issue.sla.escalationLevel}
+              <div style={{ background: issue.sla.escalationLevel >= 2 ? 'rgba(220,38,38,0.12)' : 'rgba(245,158,11,0.1)', padding: '1rem', borderRadius: 'var(--radius-md)', textAlign: 'center' }}>
+                <span style={{ fontSize: '1.1rem', fontWeight: 800, color: issue.sla.escalationLevel >= 2 ? 'var(--color-danger)' : 'var(--color-warning-dark)', display: 'block' }}>
+                  {issue.sla.escalationLevel >= 2 ? t('detail.level2Label') : t('detail.level1Label')}
                 </span>
                 <span style={{ fontSize: '0.75rem', color: 'var(--color-slate-500)', fontWeight: 600 }}>
-                  Escalation
+                  {t('detail.escalation')}
                 </span>
               </div>
             )}
@@ -426,7 +428,7 @@ export const IssueDetailPage: React.FC = () => {
 
           {issue.sla.breachedAt && (
             <p style={{ fontSize: '0.75rem', color: 'var(--color-danger)', marginTop: '0.75rem', fontWeight: 600 }}>
-              ⚠ Breached at {new Date(issue.sla.breachedAt).toLocaleString()} — Priority escalated to CRITICAL
+              {t('detail.breachedAt', { time: new Date(issue.sla.breachedAt).toLocaleString() })}
             </p>
           )}
         </div>
@@ -435,7 +437,7 @@ export const IssueDetailPage: React.FC = () => {
       {/* Audit Timeline */}
       <div className="glass-card mb-4">
         <h3 style={{ fontSize: '1.125rem', fontWeight: 700, color: 'var(--color-slate-900)', marginBottom: '1.25rem' }}>
-          Interaction History & Audit Timeline
+          {t('detail.auditTimeline')}
         </h3>
         
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', position: 'relative', paddingLeft: '16px' }}>
@@ -446,9 +448,9 @@ export const IssueDetailPage: React.FC = () => {
           <div style={{ display: 'flex', gap: '12px', position: 'relative', zIndex: 1 }}>
             <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: 'var(--color-primary)', border: '2px solid #fff', marginTop: '4px', flexShrink: 0, boxShadow: '0 0 0 2px var(--color-primary)' }}></div>
             <div>
-              <h4 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-slate-900)', margin: 0 }}>Issue Reported</h4>
+              <h4 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-slate-900)', margin: 0 }}>{t('detail.issueReported')}</h4>
               <p style={{ fontSize: '0.75rem', color: 'var(--color-slate-500)', margin: '2px 0 0 0' }}>{new Date(issue.createdAt).toLocaleString()}</p>
-              <p style={{ fontSize: '0.875rem', color: 'var(--color-slate-700)', margin: '4px 0 0 0' }}>Reported by {issue.citizenName || 'Citizen'}</p>
+              <p style={{ fontSize: '0.875rem', color: 'var(--color-slate-700)', margin: '4px 0 0 0' }}>{t('detail.reportedBy', { name: issue.citizenName || t('common.citizen') })}</p>
             </div>
           </div>
 
@@ -471,7 +473,7 @@ export const IssueDetailPage: React.FC = () => {
                   <div style={{ flex: 1 }}>
                     <h4 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-slate-900)', margin: 0 }}>{interaction.action}</h4>
                     <p style={{ fontSize: '0.75rem', color: 'var(--color-slate-500)', margin: '2px 0 0 0' }}>
-                      {new Date(interaction.timestamp).toLocaleString()} • By {interaction.actorName} ({interaction.actorRole})
+                      {new Date(interaction.timestamp).toLocaleString()} • {t('detail.byActor', { name: interaction.actorName, role: tRole(interaction.actorRole) })}
                     </p>
                     {interaction.message && (
                       <div style={{ marginTop: '6px', padding: '8px', background: 'var(--color-slate-50)', borderRadius: '4px', borderLeft: `3px solid ${dotColor}` }}>
@@ -489,9 +491,9 @@ export const IssueDetailPage: React.FC = () => {
                 <div style={{ display: 'flex', gap: '12px', position: 'relative', zIndex: 1 }}>
                   <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: 'var(--color-warning-dark)', border: '2px solid #fff', marginTop: '4px', flexShrink: 0, boxShadow: '0 0 0 2px var(--color-warning-dark)' }}></div>
                   <div>
-                    <h4 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-slate-900)', margin: 0 }}>Assigned to Department</h4>
+                    <h4 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-slate-900)', margin: 0 }}>{t('detail.assignedToDept')}</h4>
                     <p style={{ fontSize: '0.75rem', color: 'var(--color-slate-500)', margin: '2px 0 0 0' }}>{new Date(issue.assignedAt).toLocaleString()}</p>
-                    <p style={{ fontSize: '0.875rem', color: 'var(--color-slate-700)', margin: '4px 0 0 0' }}>Assigned to {issue.assignedDepartment}</p>
+                    <p style={{ fontSize: '0.875rem', color: 'var(--color-slate-700)', margin: '4px 0 0 0' }}>{t('detail.assignedToDeptMsg', { dept: issue.assignedDepartment || '' })}</p>
                   </div>
                 </div>
               )}
@@ -499,9 +501,9 @@ export const IssueDetailPage: React.FC = () => {
                 <div style={{ display: 'flex', gap: '12px', position: 'relative', zIndex: 1 }}>
                   <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: 'var(--color-success)', border: '2px solid #fff', marginTop: '4px', flexShrink: 0, boxShadow: '0 0 0 2px var(--color-success)' }}></div>
                   <div>
-                    <h4 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-slate-900)', margin: 0 }}>Field Work Completed</h4>
+                    <h4 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-slate-900)', margin: 0 }}>{t('detail.fieldWorkCompleted')}</h4>
                     <p style={{ fontSize: '0.75rem', color: 'var(--color-slate-500)', margin: '2px 0 0 0' }}>{new Date(issue.resolutionProof.submittedAt).toLocaleString()}</p>
-                    <p style={{ fontSize: '0.875rem', color: 'var(--color-slate-700)', margin: '4px 0 0 0' }}>Proof submitted by staff</p>
+                    <p style={{ fontSize: '0.875rem', color: 'var(--color-slate-700)', margin: '4px 0 0 0' }}>{t('detail.proofSubmittedByStaff')}</p>
                   </div>
                 </div>
               )}
@@ -509,9 +511,9 @@ export const IssueDetailPage: React.FC = () => {
                 <div style={{ display: 'flex', gap: '12px', position: 'relative', zIndex: 1 }}>
                   <div style={{ width: '12px', height: '12px', borderRadius: '50%', background: 'var(--color-slate-900)', border: '2px solid #fff', marginTop: '4px', flexShrink: 0, boxShadow: '0 0 0 2px var(--color-slate-900)' }}></div>
                   <div>
-                    <h4 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-slate-900)', margin: 0 }}>Verified & Closed</h4>
+                    <h4 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-slate-900)', margin: 0 }}>{t('detail.verifiedClosed')}</h4>
                     <p style={{ fontSize: '0.75rem', color: 'var(--color-slate-500)', margin: '2px 0 0 0' }}>{new Date(issue.resolvedAt).toLocaleString()}</p>
-                    <p style={{ fontSize: '0.875rem', color: 'var(--color-slate-700)', margin: '4px 0 0 0' }}>Issue resolved successfully</p>
+                    <p style={{ fontSize: '0.875rem', color: 'var(--color-slate-700)', margin: '4px 0 0 0' }}>{t('detail.resolvedSuccess')}</p>
                   </div>
                 </div>
               )}
@@ -522,19 +524,19 @@ export const IssueDetailPage: React.FC = () => {
 
       <div className="glass-card">
         <h3 style={{ fontSize: '1.125rem', fontWeight: 700, color: 'var(--color-slate-900)', marginBottom: '1rem' }}>
-          Discussion & Comments ({issue.comments?.length || 0})
+          {t('detail.commentsTitle', { count: issue.comments?.length || 0 })}
         </h3>
 
         {/* Comments List */}
         <div className="d-flex flex-col gap-2 mb-4">
           {(!issue.comments || issue.comments.length === 0) ? (
-            <p style={{ color: 'var(--color-slate-400)', fontStyle: 'italic', fontSize: '0.875rem' }}>No comments yet. Start the conversation below.</p>
+            <p style={{ color: 'var(--color-slate-400)', fontStyle: 'italic', fontSize: '0.875rem' }}>{t('detail.noComments')}</p>
           ) : (
             issue.comments.map((c) => (
               <div key={c.id} style={{ padding: '1rem', borderRadius: 'var(--radius-md)', border: '1px solid', backgroundColor: c.authorType === 'admin' ? 'var(--color-primary-light)' : 'var(--color-slate-50)', borderColor: c.authorType === 'admin' ? 'rgba(37,99,235,0.2)' : 'var(--color-slate-200)' }}>
                 <div className="d-flex justify-between" style={{ marginBottom: '0.25rem' }}>
                   <span style={{ fontSize: '0.875rem', fontWeight: 700, color: c.authorType === 'admin' ? 'var(--color-primary-hover)' : 'var(--color-slate-900)' }}>
-                    {c.authorName} {c.authorType === 'admin' && '(Official)'}
+                    {c.authorName} {c.authorType === 'admin' && t('common.official')}
                   </span>
                   <span style={{ fontSize: '0.75rem', color: 'var(--color-slate-400)' }}>
                     {new Date(c.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -550,7 +552,7 @@ export const IssueDetailPage: React.FC = () => {
         <form onSubmit={handleAddComment} className="d-flex gap-2">
           <input
             type="text"
-            placeholder="Add a comment or community update..."
+            placeholder={t('detail.commentPlaceholder')}
             value={newComment}
             onChange={(e) => setNewComment(e.target.value)}
             disabled={commentSubmitting}
@@ -561,7 +563,7 @@ export const IssueDetailPage: React.FC = () => {
             disabled={commentSubmitting}
             className="btn-primary"
           >
-            Post
+            {t('common.post')}
           </button>
         </form>
       </div>

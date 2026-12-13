@@ -1,14 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import apiService, { Issue, User } from '../../services/api';
+import apiService, { Issue, User, HotspotCluster } from '../../services/api';
 import CategoryBadge from '../../components/CategoryBadge';
 import StatusBadge from '../../components/StatusBadge';
 import MapView from '../../components/MapView';
 import AnalyticsCharts from '../../components/AnalyticsCharts';
+import HotspotAnalysisPanel from '../../components/HotspotAnalysisPanel';
+import { useTranslation } from '../../i18n';
 
 export const AdminDashboardPage: React.FC = () => {
+  const { t } = useTranslation();
   const [user, setUser] = useState<User | null>(null);
   const [issues, setIssues] = useState<Issue[]>([]);
+  const [hotspots, setHotspots] = useState<HotspotCluster[]>([]);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
@@ -46,18 +50,18 @@ export const AdminDashboardPage: React.FC = () => {
       {/* Header Bar */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px', flexWrap: 'wrap', gap: '15px' }}>
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span style={{ backgroundColor: '#dc2626', color: 'var(--color-slate-900)', fontSize: '11px', fontWeight: '900', padding: '4px 10px', borderRadius: '12px', letterSpacing: '1px', textTransform: 'uppercase' }}>
-              EXECUTIVE COMMAND CENTER
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <span style={{ backgroundColor: '#dc2626', color: '#ffffff', fontSize: '11px', fontWeight: '900', padding: '4px 10px', borderRadius: '12px', letterSpacing: '1px', textTransform: 'uppercase' }}>
+              {t('adminDashboard.badge')}
             </span>
-            <span style={{ fontSize: '13px', color: 'var(--color-slate-600)' }}>Municipal AI Triaging & Department Oversight</span>
+            <span style={{ fontSize: '13px', color: 'var(--color-slate-600)' }}>{t('adminDashboard.topSub')}</span>
           </div>
           <h1 style={{ fontSize: '32px', fontWeight: '900', color: 'var(--color-slate-900)', marginTop: '6px', letterSpacing: '-0.5px' }}>
-            System Analytics & Risk Control
+            {t('adminDashboard.title')}
           </h1>
         </div>
 
-        <div style={{ display: 'flex', gap: '12px' }}>
+        <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
           <Link
             to="/admin/issues"
             style={{
@@ -72,7 +76,7 @@ export const AdminDashboardPage: React.FC = () => {
               gap: '8px',
             }}
           >
-            <span>📋 Triage & Dispatch Table</span>
+            <span>{t('adminDashboard.triageLink')}</span>
           </Link>
           <Link
             to="/admin/users"
@@ -90,57 +94,68 @@ export const AdminDashboardPage: React.FC = () => {
               gap: '8px',
             }}
           >
-            <span>👥 User & Officer Roles</span>
+            <span>{t('adminDashboard.usersLink')}</span>
           </Link>
         </div>
       </div>
 
       {/* 4 Executive Metric Cards */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '20px', marginBottom: '30px' }}>
-        <div style={{ backgroundColor: '#ffffff', borderRadius: '14px', padding: '20px', borderLeft: '5px solid var(--color-primary)', border: '1px solid var(--color-slate-300)', borderLeftWidth: '5px' }}>
-          <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--color-slate-600)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Total Complaints Received</span>
+        <div style={{ backgroundColor: '#ffffff', borderRadius: '14px', padding: '20px', border: '1px solid var(--color-slate-300)', borderLeft: '5px solid var(--color-primary)' }}>
+          <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--color-slate-600)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{t('adminDashboard.cardTotalLabel')}</span>
           <div style={{ fontSize: '32px', fontWeight: '900', color: 'var(--color-slate-900)', marginTop: '8px' }}>{totalCount}</div>
-          <span style={{ fontSize: '12px', color: 'var(--color-primary)', marginTop: '4px', display: 'block' }}>🌐 Active Platform Database</span>
+          <span style={{ fontSize: '12px', color: 'var(--color-primary)', marginTop: '4px', display: 'block' }}>{t('adminDashboard.cardTotalSub')}</span>
         </div>
 
-        <div style={{ backgroundColor: '#ffffff', borderRadius: '14px', padding: '20px', borderLeft: '5px solid #dc2626', border: '1px solid var(--color-slate-300)', borderLeftWidth: '5px' }}>
-          <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--color-slate-600)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Emergency Alerts (&gt;75 Score)</span>
-          <div style={{ fontSize: '32px', fontWeight: '900', color: '#f87171', marginTop: '8px' }}>{criticalCount}</div>
-          <span style={{ fontSize: '12px', color: '#fca5a5', marginTop: '4px', display: 'block' }}>🚨 High Priority Escalations</span>
+        <div style={{ backgroundColor: '#ffffff', borderRadius: '14px', padding: '20px', border: '1px solid var(--color-slate-300)', borderLeft: '5px solid #dc2626' }}>
+          <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--color-slate-600)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{t('adminDashboard.cardCriticalLabel')}</span>
+          <div style={{ fontSize: '32px', fontWeight: '900', color: '#dc2626', marginTop: '8px' }}>{criticalCount}</div>
+          <span style={{ fontSize: '12px', color: '#ef4444', marginTop: '4px', display: 'block' }}>{t('adminDashboard.cardCriticalSub')}</span>
         </div>
 
-        <div style={{ backgroundColor: '#ffffff', borderRadius: '14px', padding: '20px', borderLeft: '5px solid #16a34a', border: '1px solid var(--color-slate-300)', borderLeftWidth: '5px' }}>
-          <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--color-slate-600)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Resolution Clearance Rate</span>
-          <div style={{ fontSize: '32px', fontWeight: '900', color: '#4ade80', marginTop: '8px' }}>{resolutionRate}%</div>
-          <span style={{ fontSize: '12px', color: '#86efac', marginTop: '4px', display: 'block' }}>✅ {resolvedCount} Issues Resolved</span>
+        <div style={{ backgroundColor: '#ffffff', borderRadius: '14px', padding: '20px', border: '1px solid var(--color-slate-300)', borderLeft: '5px solid #16a34a' }}>
+          <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--color-slate-600)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{t('adminDashboard.cardResolutionLabel')}</span>
+          <div style={{ fontSize: '32px', fontWeight: '900', color: '#16a34a', marginTop: '8px' }}>{resolutionRate}%</div>
+          <span style={{ fontSize: '12px', color: '#15803d', marginTop: '4px', display: 'block' }}>{t('adminDashboard.cardResolutionSub', { count: resolvedCount })}</span>
         </div>
 
-        <div style={{ backgroundColor: '#ffffff', borderRadius: '14px', padding: '20px', borderLeft: '5px solid var(--color-primary)', border: '1px solid var(--color-slate-300)', borderLeftWidth: '5px' }}>
-          <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--color-slate-600)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Avg SLA Resolution Time</span>
-          <div style={{ fontSize: '32px', fontWeight: '900', color: '#c084fc', marginTop: '8px' }}>24.4 Hrs</div>
-          <span style={{ fontSize: '12px', color: '#e9d5ff', marginTop: '4px', display: 'block' }}>⏱️ Target SLA Efficiency</span>
+        <div style={{ backgroundColor: '#ffffff', borderRadius: '14px', padding: '20px', border: '1px solid var(--color-slate-300)', borderLeft: '5px solid var(--color-primary)' }}>
+          <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--color-slate-600)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{t('adminDashboard.cardSlaLabel')}</span>
+          <div style={{ fontSize: '32px', fontWeight: '900', color: '#9333ea', marginTop: '8px' }}>{t('adminDashboard.cardSlaValue')}</div>
+          <span style={{ fontSize: '12px', color: '#7e22ce', marginTop: '4px', display: 'block' }}>{t('adminDashboard.cardSlaSub')}</span>
         </div>
       </div>
 
       {/* Recharts Predictive Trend Visuals & Category Breakdown */}
       <AnalyticsCharts issues={issues} />
 
-      {/* Leaflet Municipal Risk Heatmap */}
+      {/* DBSCAN Spatial Hotspot Analysis */}
+      <HotspotAnalysisPanel
+        canRefresh
+        onHotspotsLoaded={setHotspots}
+        triageRoute="/admin/issues"
+      />
+
+      {/* Municipal Risk & Hotspot Heatmap */}
       <div style={{ marginBottom: '30px' }}>
-        <MapView issues={issues} onSelectIssue={() => navigate('/admin/issues')} />
+        <MapView
+          issues={issues}
+          hotspots={hotspots}
+          onSelectIssue={(issue) => navigate(`/issues/${issue.id}`)}
+        />
       </div>
 
       {/* Urgent Action Feed */}
       <div style={{ backgroundColor: '#ffffff', borderRadius: '16px', border: '1px solid var(--color-slate-300)', padding: '24px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
           <div>
             <h3 style={{ fontSize: '18px', fontWeight: '800', color: 'var(--color-slate-900)', margin: 0 }}>
-              Urgent AI Priority Dispatch Feed
+              {t('adminDashboard.urgentFeedTitle')}
             </h3>
-            <span style={{ fontSize: '12px', color: 'var(--color-slate-600)' }}>Tickets sorted by dynamic priority score (0.5 * NLP + 0.3 * Upvotes + 0.2 * Area Risk)</span>
+            <span style={{ fontSize: '12px', color: 'var(--color-slate-600)' }}>{t('adminDashboard.urgentFeedFormula')}</span>
           </div>
           <Link to="/admin/issues" style={{ color: 'var(--color-primary)', fontSize: '13px', fontWeight: '700', textDecoration: 'none' }}>
-            Open Full Triage Console →
+            {t('adminDashboard.openFullConsole')}
           </Link>
         </div>
 
@@ -177,16 +192,19 @@ export const AdminDashboardPage: React.FC = () => {
                         fontWeight: '900',
                         fontSize: '13px',
                         backgroundColor: pScore >= 70 ? '#450a0a' : '#1e293b',
-                        color: pScore >= 70 ? '#f87171' : 'var(--color-primary)',
+                        color: pScore >= 70 ? '#f87171' : '#ffffff',
                         border: `1px solid ${pScore >= 70 ? '#991b1b' : '#334155'}`,
                       }}
                     >
-                      AI Score: {pScore}
+                      {t('adminDashboard.aiScore', { score: pScore })}
                     </div>
                     <div>
                       <h4 style={{ fontSize: '15px', fontWeight: '700', color: 'var(--color-slate-900)', margin: '0 0 4px 0' }}>{item.title}</h4>
                       <span style={{ fontSize: '12px', color: 'var(--color-slate-600)' }}>
-                        Dept: {item.tier2 || item.assignedDepartment || 'Sanitation Board'} • Trust: {((item.trustScore || 0.95) * 100).toFixed(0)}%
+                        {t('adminDashboard.deptTrust', {
+                          dept: item.tier2 || item.assignedDepartment || t('adminIssues.deptSanitation'),
+                          trust: ((item.trustScore || 0.95) * 100).toFixed(0),
+                        })}
                       </span>
                     </div>
                   </div>

@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import apiService, { User, UserRole } from '../../services/api';
+import { useTranslation } from '../../i18n';
 
 export const AdminUsersPage: React.FC = () => {
+  const { t, tRole } = useTranslation();
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -107,7 +109,7 @@ export const AdminUsersPage: React.FC = () => {
             
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontWeight: '700', color: 'var(--color-slate-900)', fontSize: isRoot ? '16px' : '14px' }}>{staff.name || 'Unknown User'}</span>
+                <span style={{ fontWeight: '700', color: 'var(--color-slate-900)', fontSize: isRoot ? '16px' : '14px' }}>{staff.name || t('common.unknownUser')}</span>
                 <span style={{ 
                   padding: '2px 8px', 
                   borderRadius: '10px', 
@@ -117,11 +119,11 @@ export const AdminUsersPage: React.FC = () => {
                   color: role === 'admin' ? '#e9d5ff' : staff.staffTier === 2 ? '#7dd3fc' : '#cbd5e1',
                   textTransform: 'uppercase'
                 }}>
-                  {role === 'admin' ? 'Administrator' : staff.staffTier === 2 ? 'Supervisor' : 'Field Staff'}
+                  {role === 'admin' ? t('roles.admin') : staff.staffTier === 2 ? t('roles.supervisor') : t('roles.fieldStaff')}
                 </span>
               </div>
               <div style={{ fontSize: '12px', color: 'var(--color-slate-600)', marginTop: '4px' }}>
-                {staff.email} • {staff.department || 'General Administration'} {staff.phone ? `• ${staff.phone}` : ''}
+                {staff.email} • {staff.department || t('common.generalAdmin')} {staff.phone ? `• ${staff.phone}` : ''}
               </div>
             </div>
           </div>
@@ -141,7 +143,7 @@ export const AdminUsersPage: React.FC = () => {
               transition: 'all 0.2s'
             }}
           >
-            Switch Role
+            {t('adminUsers.switchRole')}
           </button>
         </div>
 
@@ -158,22 +160,22 @@ export const AdminUsersPage: React.FC = () => {
   return (
     <div style={{ backgroundColor: 'var(--color-slate-50)', minHeight: '100vh', padding: '30px 24px', width: '100%', boxSizing: 'border-box', color: 'var(--color-slate-900)' }}>
       <div style={{ marginBottom: '25px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px', flexWrap: 'wrap' }}>
           <span style={{ backgroundColor: 'var(--color-primary)', color: '#ffffff', fontSize: '11px', fontWeight: '900', padding: '4px 10px', borderRadius: '12px', letterSpacing: '1px' }}>
-            USER &amp; OFFICER MANAGEMENT
+            {t('adminUsers.badge')}
           </span>
-          <span style={{ fontSize: '13px', color: 'var(--color-slate-600)' }}>Municipal Access Control &amp; Roster</span>
+          <span style={{ fontSize: '13px', color: 'var(--color-slate-600)' }}>{t('adminUsers.topSub')}</span>
         </div>
         <h1 style={{ fontSize: '30px', fontWeight: '900', color: 'var(--color-slate-900)' }}>
-          Municipal Staff &amp; Citizen Roster 👥
+          {t('adminUsers.title')}
         </h1>
         <p style={{ color: 'var(--color-slate-600)', fontSize: '15px' }}>
-          Live directory of citizens, field officers, and department administrators
+          {t('adminUsers.subtitle')}
         </p>
       </div>
 
       {/* Tabs */}
-      <div style={{ display: 'flex', gap: '16px', marginBottom: '24px', borderBottom: '2px solid var(--color-slate-200)' }}>
+      <div style={{ display: 'flex', gap: '16px', marginBottom: '24px', borderBottom: '2px solid var(--color-slate-200)', flexWrap: 'wrap' }}>
         <button
           onClick={() => setActiveTab('citizens')}
           style={{
@@ -189,7 +191,7 @@ export const AdminUsersPage: React.FC = () => {
             transition: 'all 0.2s'
           }}
         >
-          Citizens ({citizens.length})
+          {t('adminUsers.tabCitizens', { count: citizens.length })}
         </button>
         <button
           onClick={() => setActiveTab('hierarchy')}
@@ -206,7 +208,7 @@ export const AdminUsersPage: React.FC = () => {
             transition: 'all 0.2s'
           }}
         >
-          Municipal Hierarchy ({staffAndAdmins.length})
+          {t('adminUsers.tabHierarchy', { count: staffAndAdmins.length })}
         </button>
       </div>
 
@@ -217,7 +219,7 @@ export const AdminUsersPage: React.FC = () => {
             <span style={{ marginRight: '10px', color: 'var(--color-slate-600)' }}>🔍</span>
             <input
               type="text"
-              placeholder="Search user name, email, or department..."
+              placeholder={t('adminUsers.searchPlaceholder')}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               style={{ border: 'none', background: 'transparent', outline: 'none', width: '100%', padding: '12px 0', fontSize: '14px', color: 'var(--color-slate-900)' }}
@@ -237,16 +239,16 @@ export const AdminUsersPage: React.FC = () => {
           <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
             <thead>
               <tr style={{ backgroundColor: 'var(--color-slate-100)', borderBottom: '1px solid var(--color-slate-300)', color: 'var(--color-slate-600)', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                <th style={{ padding: '16px 20px' }}>User &amp; Email</th>
-                <th style={{ padding: '16px 20px' }}>Contact Phone</th>
-                <th style={{ padding: '16px 20px' }}>Registration Date</th>
-                <th style={{ padding: '16px 20px' }}>Actions</th>
+                <th style={{ padding: '16px 20px' }}>{t('adminUsers.colUserEmail')}</th>
+                <th style={{ padding: '16px 20px' }}>{t('adminUsers.colPhone')}</th>
+                <th style={{ padding: '16px 20px' }}>{t('adminUsers.colRegDate')}</th>
+                <th style={{ padding: '16px 20px' }}>{t('adminUsers.colActions')}</th>
               </tr>
             </thead>
             <tbody>
               {citizens.length === 0 ? (
                 <tr>
-                  <td colSpan={4} style={{ padding: '32px', textAlign: 'center', color: 'var(--color-slate-500)' }}>No citizens found.</td>
+                  <td colSpan={4} style={{ padding: '32px', textAlign: 'center', color: 'var(--color-slate-500)' }}>{t('adminUsers.noCitizens')}</td>
                 </tr>
               ) : (
                 citizens.map((u) => (
@@ -255,7 +257,7 @@ export const AdminUsersPage: React.FC = () => {
                       <div style={{ fontWeight: '700', color: 'var(--color-slate-900)' }}>{u.name}</div>
                       <div style={{ fontSize: '12px', color: 'var(--color-slate-600)' }}>{u.email}</div>
                     </td>
-                    <td style={{ padding: '16px 20px', fontSize: '13px', color: 'var(--color-slate-600)' }}>{u.phone || 'N/A'}</td>
+                    <td style={{ padding: '16px 20px', fontSize: '13px', color: 'var(--color-slate-600)' }}>{u.phone || t('common.na')}</td>
                     <td style={{ padding: '16px 20px', fontSize: '13px', color: 'var(--color-slate-600)' }}>
                       {new Date(u.createdAt).toLocaleDateString()}
                     </td>
@@ -274,7 +276,7 @@ export const AdminUsersPage: React.FC = () => {
                           cursor: 'pointer',
                         }}
                       >
-                        ⚡ Make Staff
+                        {t('adminUsers.makeStaff')}
                       </button>
                     </td>
                   </tr>
@@ -288,7 +290,7 @@ export const AdminUsersPage: React.FC = () => {
         <div style={{ padding: '16px 0', overflowX: 'auto' }}>
           {staffBySupervisor.rootStaff.length === 0 ? (
             <div style={{ padding: '32px', textAlign: 'center', color: 'var(--color-slate-500)', backgroundColor: '#fff', borderRadius: '12px', border: '1px solid var(--color-slate-300)' }}>
-              No staff members or hierarchy found.
+              {t('adminUsers.noStaff')}
             </div>
           ) : (
             staffBySupervisor.rootStaff.map(rootStaff => renderStaffCard(rootStaff, 0))

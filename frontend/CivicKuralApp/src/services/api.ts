@@ -15,6 +15,55 @@ export type IssueStatus = 'Reported' | 'In Progress' | 'Pending Verification' | 
 export type PriorityLevel = 'Low' | 'Medium' | 'High' | 'Critical';
 export type UserRole = 'citizen' | 'staff' | 'admin' | 'moderator';
 
+export type HotspotSeverity = 'CRITICAL' | 'HIGH' | 'MODERATE';
+
+export interface HotspotCluster {
+  id: string;
+  clusterId: string;
+  windowDays: number;
+  category: IssueCategory | string;
+  tier2: string;
+  centroid: {
+    latitude: number;
+    longitude: number;
+  };
+  addressLabel: string;
+  radiusMeters: number;
+  reportCount: number;
+  totalConfirmations: number;
+  unresolvedCount: number;
+  breachedCount: number;
+  avgPriorityScore?: number;
+  riskScore: number;
+  severity: HotspotSeverity;
+  reportIds?: string[];
+  engineSource?: 'python_dbscan' | 'js_fallback';
+  computedAt?: string;
+}
+
+export interface AppNotification {
+  id: string;
+  _id?: string;
+  recipientId: string;
+  reportId?: string;
+  reportCode?: string;
+  type:
+    | 'ASSIGNED'
+    | 'SLA_BREACH_L1'
+    | 'SLA_BREACH_L2'
+    | 'MANUAL_ESCALATION'
+    | 'PROOF_SUBMITTED'
+    | 'RESOLUTION_VERIFIED'
+    | 'RESOLUTION_REJECTED'
+    | 'HOTSPOT_ALERT';
+  title: string;
+  message: string;
+  escalationLevel: number;
+  isRead: boolean;
+  readAt?: string;
+  createdAt: string;
+}
+
 export interface ApiResponse<T = any> {
   success: boolean;
   data?: T;
@@ -707,6 +756,13 @@ class ApiService {
             })),
             resolutionProof: r.resolutionProof,
             verificationDetails: r.verificationDetails,
+            sla: r.sla ? {
+              forecastedHours: r.sla.forecastedHours,
+              expectedResolutionDate: r.sla.expectedResolutionDate || new Date(new Date(r.createdAt).getTime() + (r.sla.forecastedHours * 3600 * 1000)).toISOString(),
+              isBreached: r.sla.isBreached || false,
+              breachedAt: r.sla.breachedAt,
+              escalationLevel: r.sla.escalationLevel || 0
+            } : undefined,
             createdAt: r.createdAt || new Date().toISOString(),
             updatedAt: r.updatedAt || new Date().toISOString(),
             resolvedAt: r.resolvedAt
@@ -789,6 +845,94 @@ class ApiService {
     }
 
     return { success: false, error: 'Failed to load users' };
+  }
+
+  // Notifications API
+  async getNotifications(unreadOnly = false): Promise<{
+    success: boolean;
+    notifications: AppNotification[];
+    unreadCount: number;
+  }> {
+    const query = unreadOnly ? '?unreadOnly=true' : '';
+    const response = await this.makeRequest<any>(`/notifications${query}`);
+    if (response.success) {
+      return {
+        success: true,
+        notifications: (response as any).notifications || [],
+        unreadCount: (response as any).unreadCount || 0,
+      };
+    }
+    return { success: false, notifications: [], unreadCount: 0 };
+  }
+
+  async markNotificationRead(notificationId: string): Promise<boolean> {
+    const response = await this.makeRequest<any>(`/notifications/${notificationId}/read`, {
+      method: 'PUT',
+    });
+    return Boolean(response.success);
+  }
+
+  async markAllNotificationsRead(): Promise<boolean> {
+    const response = await this.makeRequest<any>('/notifications/read-all', {
+      method: 'PUT',
+    });
+    return Boolean(response.success);
+  }
+
+  // DBSCAN Spatial Hotspots API
+  async getHotspots(params?: {
+    windowDays?: number;
+    category?: string;
+    refresh?: boolean;
+  }): Promise<{ success: boolean; windowDays: number; clusters: HotspotCluster[]; error?: string }> {
+    const query = new URLSearchParams();
+    if (params?.windowDays) query.append('windowDays', String(params.windowDays));
+    if (params?.category && params.category !== 'All') query.append('category', params.category);
+    if (params?.refresh) query.append('refresh', 'true');
+    const qs = query.toString();
+    const response = await this.makeRequest<any>(`/reports/hotspots${qs ? `?${qs}` : ''}`);
+    if (response.success) {
+      return {
+        success: true,
+        windowDays: (response as any).windowDays || params?.windowDays || 30,
+        clusters: (response as any).clusters || response.data || [],
+      };
+    }
+    return {
+      success: false,
+      windowDays: params?.windowDays || 30,
+      clusters: [],
+      error: response.error || 'Failed to load hotspots',
+    };
+  }
+
+  async refreshHotspots(params?: {
+    windowDays?: number;
+    epsMeters?: number;
+    minSamples?: number;
+  }): Promise<{
+    success: boolean;
+    clusters: HotspotCluster[];
+    alertsCreated: number;
+    error?: string;
+  }> {
+    const response = await this.makeRequest<any>('/reports/hotspots/refresh', {
+      method: 'POST',
+      body: JSON.stringify(params || {}),
+    });
+    if (response.success) {
+      return {
+        success: true,
+        clusters: (response as any).clusters || response.data || [],
+        alertsCreated: (response as any).alertsCreated || 0,
+      };
+    }
+    return {
+      success: false,
+      clusters: [],
+      alertsCreated: 0,
+      error: response.error || 'Failed to refresh hotspots',
+    };
   }
 }
 

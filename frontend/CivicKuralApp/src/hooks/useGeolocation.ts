@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react';
+import { getStoredLanguage, translate } from '../i18n';
 
 export interface LocationData {
   latitude: number;
@@ -22,9 +23,10 @@ export const useGeolocation = (): UseGeolocationResult => {
   const [error, setError] = useState<string | null>(null);
 
   const reverseGeocode = async (lat: number, lng: number): Promise<string> => {
+    const activeLang = getStoredLanguage();
     try {
       const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`, {
-        headers: { 'Accept-Language': 'en' },
+        headers: { 'Accept-Language': activeLang === 'ta' ? 'ta,en' : 'en' },
       });
       if (res.ok) {
         const data = await res.json();
@@ -35,12 +37,16 @@ export const useGeolocation = (): UseGeolocationResult => {
     } catch {
       console.warn('Reverse geocoding network request failed, using coordinate fallback');
     }
-    return `Location near ${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+    return translate(activeLang, 'geo.fallbackLocation', {
+      lat: lat.toFixed(4),
+      lng: lng.toFixed(4),
+    });
   };
 
   const getLocation = useCallback(() => {
+    const activeLang = getStoredLanguage();
     if (!navigator.geolocation) {
-      setError('Geolocation is not supported by your browser.');
+      setError(translate(activeLang, 'geo.unsupported'));
       return;
     }
 
@@ -63,18 +69,19 @@ export const useGeolocation = (): UseGeolocationResult => {
       },
       (geoError) => {
         setLoading(false);
+        const errLang = getStoredLanguage();
         switch (geoError.code) {
           case geoError.PERMISSION_DENIED:
-            setError('Location permission denied. Please allow access or enter address manually.');
+            setError(translate(errLang, 'geo.permissionDenied'));
             break;
           case geoError.POSITION_UNAVAILABLE:
-            setError('Location information is unavailable. Please enter address manually.');
+            setError(translate(errLang, 'geo.unavailable'));
             break;
           case geoError.TIMEOUT:
-            setError('Location request timed out. Please try again or enter address manually.');
+            setError(translate(errLang, 'geo.timeout'));
             break;
           default:
-            setError('An unknown error occurred while retrieving location.');
+            setError(translate(errLang, 'geo.unknown'));
             break;
         }
       },
@@ -87,10 +94,16 @@ export const useGeolocation = (): UseGeolocationResult => {
   }, []);
 
   const setManualLocation = useCallback((latitude: number, longitude: number, address?: string) => {
+    const activeLang = getStoredLanguage();
     setLocation({
       latitude,
       longitude,
-      address: address || `Location near ${latitude.toFixed(4)}, ${longitude.toFixed(4)}`,
+      address:
+        address ||
+        translate(activeLang, 'geo.fallbackLocation', {
+          lat: latitude.toFixed(4),
+          lng: longitude.toFixed(4),
+        }),
       isManual: true,
     });
     setError(null);

@@ -15,10 +15,15 @@ import EscalationsDashboard from './pages/staff/EscalationsDashboard';
 import ProtectedRoute from './components/ProtectedRoute';
 
 import apiService, { User } from './services/api';
+import { I18nProvider, useTranslation } from './i18n';
+import LanguageToggle from './components/LanguageToggle';
+import OfflineSyncBanner from './components/OfflineSyncBanner';
+import NotificationBell from './components/NotificationBell';
 
 function HeaderNavigation() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { t, tRole } = useTranslation();
   const [user, setUser] = useState<User | null>(null);
 
   useEffect(() => {
@@ -52,8 +57,8 @@ function HeaderNavigation() {
       <header className="desktop-navbar">
         <NavLink to="/" className="brand-logo">
           <span style={{ fontSize: '1.5rem' }}>🏛️</span>
-          <span className="brand-title">CivicKural</span>
-          <span className="brand-badge">AI Platform</span>
+          <span className="brand-title">{t('common.brandName')}</span>
+          <span className="brand-badge">{t('common.aiPlatform')}</span>
         </NavLink>
 
         <nav className="desktop-nav-links">
@@ -64,7 +69,7 @@ function HeaderNavigation() {
                 className={({ isActive }) => `desktop-nav-item ${isActive ? 'active' : ''}`}
               >
                 <span>🏠</span>
-                <span>Home</span>
+                <span>{t('nav.home')}</span>
               </NavLink>
 
               <NavLink
@@ -72,7 +77,7 @@ function HeaderNavigation() {
                 className={({ isActive }) => `desktop-nav-item ${isActive ? 'active' : ''}`}
               >
                 <span>🌐</span>
-                <span>My Grievances</span>
+                <span>{t('nav.myGrievances')}</span>
               </NavLink>
 
               <NavLink
@@ -80,7 +85,7 @@ function HeaderNavigation() {
                 className={({ isActive }) => `desktop-nav-item ${isActive ? 'active' : ''}`}
               >
                 <span>📢</span>
-                <span>Report Issue</span>
+                <span>{t('nav.reportIssue')}</span>
               </NavLink>
 
               {user && (
@@ -89,7 +94,7 @@ function HeaderNavigation() {
                   className={({ isActive }) => `desktop-nav-item ${isActive ? 'active' : ''}`}
                 >
                   <span>📊</span>
-                  <span>My Portal</span>
+                  <span>{t('nav.myPortal')}</span>
                 </NavLink>
               )}
             </>
@@ -101,7 +106,7 @@ function HeaderNavigation() {
                 className={({ isActive }) => `desktop-nav-item ${isActive ? 'active' : ''}`}
               >
                 <span>🛡️</span>
-                <span>Admin Panel</span>
+                <span>{t('nav.adminPanel')}</span>
               </NavLink>
 
               <NavLink
@@ -109,7 +114,7 @@ function HeaderNavigation() {
                 className={({ isActive }) => `desktop-nav-item ${isActive ? 'active' : ''}`}
               >
                 <span>📋</span>
-                <span>Triage & Dispatch</span>
+                <span>{t('nav.triageDispatch')}</span>
               </NavLink>
 
               <NavLink
@@ -117,7 +122,7 @@ function HeaderNavigation() {
                 className={({ isActive }) => `desktop-nav-item ${isActive ? 'active' : ''}`}
               >
                 <span>👥</span>
-                <span>User Roles</span>
+                <span>{t('nav.userRoles')}</span>
               </NavLink>
             </>
           ) : (
@@ -127,7 +132,7 @@ function HeaderNavigation() {
                 className={({ isActive }) => `desktop-nav-item ${isActive ? 'active' : ''}`}
               >
                 <span>📋</span>
-                <span>Staff Portal</span>
+                <span>{t('nav.staffPortal')}</span>
               </NavLink>
               {(user?.staffTier === 2 || isAdmin) && (
                 <NavLink
@@ -136,31 +141,44 @@ function HeaderNavigation() {
                   style={{ color: 'var(--color-warning-dark)' }}
                 >
                   <span>🚨</span>
-                  <span>Escalations</span>
+                  <span>{t('nav.escalations')}</span>
                 </NavLink>
               )}
             </>
           )}
         </nav>
 
+        {/* Mobile header language & auth quick controls */}
+        <div className="mobile-nav-lang-wrap">
+          {user && <NotificationBell userId={user.id} />}
+          <LanguageToggle variant="compact" />
+          {!user && (
+            <NavLink to="/login" className="btn-primary" style={{ padding: '0.35rem 0.75rem', fontSize: '0.75rem' }}>
+              {t('nav.signIn')}
+            </NavLink>
+          )}
+        </div>
+
         <div className="user-profile-summary">
+          <LanguageToggle variant="navbar" />
           {user ? (
             <>
+              <NotificationBell userId={user.id} />
               {(isAdmin || isStaff) && (
                 <span className="admin-nav-indicator">
-                  {role}
+                  {tRole(role)}
                 </span>
               )}
               <NavLink to="/profile" style={{ textDecoration: 'none', color: 'var(--color-slate-300)', fontWeight: '600' }}>
                 👤 {user.name || user.email}
               </NavLink>
               <button onClick={handleLogout} className="logout-btn">
-                Logout
+                {t('nav.logout')}
               </button>
             </>
           ) : (
             <NavLink to="/login" className="btn-primary" style={{ padding: '0.4rem 1rem', fontSize: '0.8rem' }}>
-              Sign In
+              {t('nav.signIn')}
             </NavLink>
           )}
         </div>
@@ -172,51 +190,51 @@ function HeaderNavigation() {
           <>
             <NavLink to="/" className={({ isActive }) => `mobile-nav-item ${isActive ? 'active' : ''}`}>
               <span style={{ fontSize: '1.2rem' }}>🏠</span>
-              <span>Home</span>
+              <span>{t('nav.home')}</span>
             </NavLink>
 
             <NavLink to="/issues" className={({ isActive }) => `mobile-nav-item ${isActive ? 'active' : ''}`}>
               <span style={{ fontSize: '1.2rem' }}>🌐</span>
-              <span>Explorer</span>
+              <span>{t('nav.explorer')}</span>
             </NavLink>
 
             <NavLink to="/report" className={({ isActive }) => `mobile-nav-item ${isActive ? 'active' : ''}`}>
               <span style={{ fontSize: '1.2rem' }}>📢</span>
-              <span>Report</span>
+              <span>{t('nav.report')}</span>
             </NavLink>
 
             <NavLink to="/dashboard" className={({ isActive }) => `mobile-nav-item ${isActive ? 'active' : ''}`}>
               <span style={{ fontSize: '1.2rem' }}>📊</span>
-              <span>Portal</span>
+              <span>{t('nav.portal')}</span>
             </NavLink>
           </>
         ) : isAdmin ? (
           <>
             <NavLink to="/admin" end className={({ isActive }) => `mobile-nav-item ${isActive ? 'active' : ''}`}>
               <span style={{ fontSize: '1.2rem' }}>🛡️</span>
-              <span>Admin</span>
+              <span>{t('nav.admin')}</span>
             </NavLink>
 
             <NavLink to="/admin/issues" className={({ isActive }) => `mobile-nav-item ${isActive ? 'active' : ''}`}>
               <span style={{ fontSize: '1.2rem' }}>📋</span>
-              <span>Triage</span>
+              <span>{t('nav.triage')}</span>
             </NavLink>
 
             <NavLink to="/admin/users" className={({ isActive }) => `mobile-nav-item ${isActive ? 'active' : ''}`}>
               <span style={{ fontSize: '1.2rem' }}>👥</span>
-              <span>Users</span>
+              <span>{t('nav.users')}</span>
             </NavLink>
           </>
         ) : (
           <>
             <NavLink to="/staff" className={({ isActive }) => `mobile-nav-item ${isActive ? 'active' : ''}`}>
               <span style={{ fontSize: '1.2rem' }}>📋</span>
-              <span>Tasks</span>
+              <span>{t('nav.tasks')}</span>
             </NavLink>
             {(user?.staffTier === 2 || isAdmin) && (
               <NavLink to="/staff/escalations" className={({ isActive }) => `mobile-nav-item ${isActive ? 'active' : ''}`} style={{ color: 'var(--color-warning-dark)' }}>
                 <span style={{ fontSize: '1.2rem' }}>🚨</span>
-                <span>Escalate</span>
+                <span>{t('nav.escalate')}</span>
               </NavLink>
             )}
           </>
@@ -230,6 +248,7 @@ function MainLayout() {
   return (
     <div className="app-container">
       <HeaderNavigation />
+      <OfflineSyncBanner />
       <main className="main-content">
         <Routes>
           {/* Public Routes */}
@@ -324,9 +343,11 @@ function MainLayout() {
 
 function App() {
   return (
-    <BrowserRouter>
-      <MainLayout />
-    </BrowserRouter>
+    <I18nProvider>
+      <BrowserRouter>
+        <MainLayout />
+      </BrowserRouter>
+    </I18nProvider>
   );
 }
 

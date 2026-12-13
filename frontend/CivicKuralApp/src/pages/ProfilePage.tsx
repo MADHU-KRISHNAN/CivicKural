@@ -1,19 +1,23 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import apiService, { User, Issue } from '../services/api';
+import { useTranslation } from '../i18n';
 
 export const ProfilePage: React.FC = () => {
+  const { t, tRole } = useTranslation();
   const [user, setUser] = useState<User | null>(null);
   const [issues, setIssues] = useState<Issue[]>([]);
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [emailAlerts, setEmailAlerts] = useState(true);
   const [feedRadius, setFeedRadius] = useState<number>(3);
-  const [locationStatus, setLocationStatus] = useState<string>('');
+  const [locationStatusKey, setLocationStatusKey] = useState<string>('');
+  const [locationErrorText, setLocationErrorText] = useState<string>('');
   const [address, setAddress] = useState<string>('');
-  const [coords, setCoords] = useState<{lat: number, lng: number} | null>(null);
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const navigate = useNavigate();
+
   useEffect(() => {
-    apiService.getCurrentUser().then(u => {
+    apiService.getCurrentUser().then((u) => {
       if (!u) {
         navigate('/login');
         return;
@@ -25,7 +29,7 @@ export const ProfilePage: React.FC = () => {
         setCoords({ lat: u.permanentAddress.latitude, lng: u.permanentAddress.longitude });
       }
 
-      apiService.getIssues().then(res => {
+      apiService.getIssues().then((res) => {
         if (res.success && res.data) {
           setIssues(res.data);
         }
@@ -34,63 +38,70 @@ export const ProfilePage: React.FC = () => {
   }, [navigate]);
 
   const handleDetectLocation = () => {
+    setLocationErrorText('');
     if (!navigator.geolocation) {
-      setLocationStatus('Geolocation is not supported by your browser (using mock location)');
-      setCoords({ lat: 28.6139, lng: 77.2090 }); // Mock New Delhi
+      setLocationStatusKey('profile.gpsUnsupported');
+      setCoords({ lat: 28.6139, lng: 77.2090 });
       return;
     }
-    setLocationStatus('Locating...');
-    navigator.geolocation.getCurrentPosition((position) => {
-      setCoords({ lat: position.coords.latitude, lng: position.coords.longitude });
-      setLocationStatus('Location detected! Save to update profile.');
-    }, (error) => {
-      console.warn("GPS error:", error);
-      setLocationStatus('GPS unavailable. Using mock location (New Delhi) for demo.');
-      setCoords({ lat: 28.6139, lng: 77.2090 }); // Mock New Delhi
-    }, { timeout: 10000 });
+    setLocationStatusKey('profile.gpsLocating');
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setCoords({ lat: position.coords.latitude, lng: position.coords.longitude });
+        setLocationStatusKey('profile.gpsDetected');
+      },
+      (error) => {
+        console.warn('GPS error:', error);
+        setLocationStatusKey('profile.gpsUnavailableMock');
+        setCoords({ lat: 28.6139, lng: 77.2090 });
+      },
+      { timeout: 10000 }
+    );
   };
 
   const handleSaveLocation = async () => {
+    setLocationErrorText('');
     if (!coords) {
-      setLocationStatus('Please detect location first');
+      setLocationStatusKey('profile.gpsDetectFirst');
       return;
     }
-    setLocationStatus('Saving...');
+    setLocationStatusKey('profile.gpsSaving');
     const res = await apiService.updateLocation(coords.lat, coords.lng, address, feedRadius);
     if (res.success) {
-      setLocationStatus('Location and radius saved successfully!');
+      setLocationStatusKey('profile.gpsSaved');
       setUser(res.data || null);
     } else {
-      setLocationStatus(res.error || 'Failed to save location');
+      setLocationStatusKey('');
+      setLocationErrorText(res.error || t('profile.gpsSaveFailed'));
     }
   };
 
-  let metricLabel = "Past Reports";
+  let metricLabel = t('profile.citizenMetricLabel');
   let metricCount = issues.length;
-  let metricDesc = "Grievances submitted by you";
-  let sectionTitle = "Platform Engagement & Citizen Level";
-  let trustLabel = "Trust Rating";
-  let trustDesc = "Verified platform contributor";
-  let trustScoreText = "98% Genuine Score";
+  let metricDesc = t('profile.citizenMetricDesc');
+  let sectionTitle = t('profile.citizenSectionTitle');
+  let trustLabel = t('profile.citizenTrustLabel');
+  let trustDesc = t('profile.citizenTrustDesc');
+  let trustScoreText = t('profile.citizenTrustScore');
 
   const role = user?.role || user?.userType || 'citizen';
-  
+
   if (role === 'staff') {
-     metricLabel = "Past Reports Cleared";
-     metricCount = issues.filter(i => i.status === 'Resolved' || i.status === 'Pending Verification').length;
-     metricDesc = "Grievances cleared in your ward queue";
-     sectionTitle = "Field Operations History";
-     trustLabel = "Service Rating";
-     trustDesc = "SLA compliance metric";
-     trustScoreText = "94% On-Time Resolution";
+    metricLabel = t('profile.staffMetricLabel');
+    metricCount = issues.filter((i) => i.status === 'Resolved' || i.status === 'Pending Verification').length;
+    metricDesc = t('profile.staffMetricDesc');
+    sectionTitle = t('profile.staffSectionTitle');
+    trustLabel = t('profile.staffTrustLabel');
+    trustDesc = t('profile.staffTrustDesc');
+    trustScoreText = t('profile.staffTrustScore');
   } else if (role === 'admin' || role === 'moderator') {
-     metricLabel = "Previously Verified Complaints";
-     metricCount = issues.filter(i => i.status === 'Resolved').length;
-     metricDesc = "Complaints successfully verified and closed";
-     sectionTitle = "Command Center Analytics";
-     trustLabel = "System Health";
-     trustDesc = "Overall platform reliability";
-     trustScoreText = "99.9% Uptime";
+    metricLabel = t('profile.adminMetricLabel');
+    metricCount = issues.filter((i) => i.status === 'Resolved').length;
+    metricDesc = t('profile.adminMetricDesc');
+    sectionTitle = t('profile.adminSectionTitle');
+    trustLabel = t('profile.adminTrustLabel');
+    trustDesc = t('profile.adminTrustDesc');
+    trustScoreText = t('profile.adminTrustScore');
   }
 
   const handleLogout = async () => {
@@ -98,10 +109,12 @@ export const ProfilePage: React.FC = () => {
     navigate('/login');
   };
 
+  const displayLocationStatus = locationErrorText || (locationStatusKey ? t(locationStatusKey) : '');
+
   return (
     <div style={{ padding: '30px 20px', maxWidth: '800px', margin: '0 auto', width: '100%', boxSizing: 'border-box' }}>
       <h1 style={{ fontSize: '28px', fontWeight: '900', color: '#0f172a', marginBottom: '25px' }}>
-        User Profile & Preferences 👤
+        {t('profile.title')}
       </h1>
 
       {/* User Card */}
@@ -110,14 +123,14 @@ export const ProfilePage: React.FC = () => {
           {user?.name ? user.name[0].toUpperCase() : 'C'}
         </div>
         <div style={{ flex: 1 }}>
-          <h2 style={{ fontSize: '22px', fontWeight: '800', color: '#0f172a' }}>{user?.name || 'Citizen User'}</h2>
+          <h2 style={{ fontSize: '22px', fontWeight: '800', color: '#0f172a' }}>{user?.name || t('common.citizenUser')}</h2>
           <p style={{ color: '#64748b', fontSize: '14px' }}>{user?.email}</p>
           <span style={{ display: 'inline-block', marginTop: '6px', background: '#e0f2fe', color: 'var(--color-primary)', padding: '2px 10px', borderRadius: '12px', fontSize: '12px', fontWeight: '700' }}>
-            Role: {user?.userType ? user.userType.toUpperCase() : 'CITIZEN'}
+            {t('profile.rolePrefix', { role: tRole(user?.userType || user?.role || 'citizen') })}
           </span>
         </div>
         <button onClick={handleLogout} className="logout-btn" style={{ background: '#ef4444', borderColor: '#ef4444' }}>
-          Sign Out
+          {t('profile.signOut')}
         </button>
       </div>
 
@@ -125,53 +138,55 @@ export const ProfilePage: React.FC = () => {
       {role === 'citizen' && (
         <div className="glass-card" style={{ marginBottom: '25px' }}>
           <h3 style={{ fontSize: '18px', fontWeight: '700', color: '#0f172a', marginBottom: '15px' }}>
-            Permanent Address / Home Location
+            {t('profile.permanentAddressTitle')}
           </h3>
           <p style={{ fontSize: '14px', color: '#64748b', marginBottom: '15px' }}>
-            Set your primary location to view nearby community issues automatically.
+            {t('profile.permanentAddressDesc')}
           </p>
-          
+
           <div style={{ display: 'flex', gap: '15px', flexDirection: 'column' }}>
             <div>
-              <label style={{ display: 'block', fontSize: '14px', fontWeight: '600', marginBottom: '8px' }}>Formatted Address (Optional)</label>
-              <input 
-                type="text" 
-                value={address} 
-                onChange={e => setAddress(e.target.value)} 
-                placeholder="e.g. 123 Main St, Zone A"
+              <label style={{ display: 'block', fontSize: '14px', fontWeight: '600', marginBottom: '8px' }}>
+                {t('profile.formattedAddressLabel')}
+              </label>
+              <input
+                type="text"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                placeholder={t('profile.formattedAddressPlaceholder')}
                 style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
               />
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '15px', flexWrap: 'wrap' }}>
               <button onClick={handleDetectLocation} style={{ padding: '10px 15px', background: '#e2e8f0', color: '#0f172a', border: 'none', borderRadius: '8px', fontWeight: '600', cursor: 'pointer' }}>
-                📍 Detect My Location via GPS
+                {t('profile.detectGpsBtn')}
               </button>
-              <span style={{ fontSize: '14px', color: 'var(--color-primary)', fontWeight: '500' }}>{locationStatus}</span>
+              <span style={{ fontSize: '14px', color: 'var(--color-primary)', fontWeight: '500' }}>{displayLocationStatus}</span>
             </div>
 
             {coords && (
               <div style={{ background: '#f8fafc', padding: '12px', borderRadius: '8px', fontSize: '13px', color: '#475569', border: '1px solid #e2e8f0' }}>
-                <strong>Coordinates:</strong> {coords.lat.toFixed(5)}, {coords.lng.toFixed(5)}
+                <strong>{t('profile.coordinatesLabel')}</strong> {coords.lat.toFixed(5)}, {coords.lng.toFixed(5)}
               </div>
             )}
 
             <div>
               <label style={{ display: 'flex', justifyContent: 'space-between', fontSize: '14px', fontWeight: '600', marginBottom: '8px' }}>
-                <span>Community Feed Radius: {feedRadius} km</span>
+                <span>{t('profile.radiusLabel', { radius: feedRadius })}</span>
               </label>
-              <input 
-                type="range" 
-                min="1" 
-                max="10" 
-                value={feedRadius} 
-                onChange={e => setFeedRadius(parseInt(e.target.value))} 
+              <input
+                type="range"
+                min="1"
+                max="10"
+                value={feedRadius}
+                onChange={(e) => setFeedRadius(parseInt(e.target.value))}
                 style={{ width: '100%', accentColor: 'var(--color-primary)' }}
               />
             </div>
 
             <button onClick={handleSaveLocation} style={{ padding: '12px 20px', background: 'var(--color-primary)', color: 'white', border: 'none', borderRadius: '8px', fontWeight: '700', cursor: 'pointer', marginTop: '10px' }}>
-              Save Location Preferences
+              {t('profile.saveLocationBtn')}
             </button>
           </div>
         </div>
@@ -200,32 +215,32 @@ export const ProfilePage: React.FC = () => {
       {/* Notification Preferences */}
       <div className="glass-card">
         <h3 style={{ fontSize: '18px', fontWeight: '700', color: '#0f172a', marginBottom: '15px' }}>
-          Notification Settings
+          {t('profile.notificationsTitle')}
         </h3>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
-          <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px', background: '#f8fafc', borderRadius: '10px' }}>
+          <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px', background: '#f8fafc', borderRadius: '10px', gap: '12px' }}>
             <div>
-              <strong style={{ fontSize: '14px', color: '#0f172a' }}>Real-time Status Updates</strong>
-              <p style={{ fontSize: '12px', color: '#64748b' }}>Receive alerts when municipal officers update your grievance</p>
+              <strong style={{ fontSize: '14px', color: '#0f172a' }}>{t('profile.realtimeTitle')}</strong>
+              <p style={{ fontSize: '12px', color: '#64748b' }}>{t('profile.realtimeDesc')}</p>
             </div>
             <input
               type="checkbox"
               checked={notificationsEnabled}
               onChange={(e) => setNotificationsEnabled(e.target.checked)}
-              style={{ width: '20px', height: '20px', accentColor: 'var(--color-primary)' }}
+              style={{ width: '20px', height: '20px', accentColor: 'var(--color-primary)', flexShrink: 0 }}
             />
           </label>
 
-          <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px', background: '#f8fafc', borderRadius: '10px' }}>
+          <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px', background: '#f8fafc', borderRadius: '10px', gap: '12px' }}>
             <div>
-              <strong style={{ fontSize: '14px', color: '#0f172a' }}>Email Summary Digests</strong>
-              <p style={{ fontSize: '12px', color: '#64748b' }}>Weekly reports of resolved civic issues in your zone</p>
+              <strong style={{ fontSize: '14px', color: '#0f172a' }}>{t('profile.emailDigestTitle')}</strong>
+              <p style={{ fontSize: '12px', color: '#64748b' }}>{t('profile.emailDigestDesc')}</p>
             </div>
             <input
               type="checkbox"
               checked={emailAlerts}
               onChange={(e) => setEmailAlerts(e.target.checked)}
-              style={{ width: '20px', height: '20px', accentColor: 'var(--color-primary)' }}
+              style={{ width: '20px', height: '20px', accentColor: 'var(--color-primary)', flexShrink: 0 }}
             />
           </label>
         </div>

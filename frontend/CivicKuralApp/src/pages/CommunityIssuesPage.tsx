@@ -1,10 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import apiService, { Issue, IssueCategory, IssueStatus } from '../services/api';
+import apiService, { Issue, IssueCategory, IssueStatus, HotspotCluster } from '../services/api';
 import CategoryBadge from '../components/CategoryBadge';
 import StatusBadge from '../components/StatusBadge';
+import MapView from '../components/MapView';
+import { useTranslation } from '../i18n';
 
 export const CommunityIssuesPage: React.FC = () => {
+  const { t, tCategory, tStatus } = useTranslation();
   const [issues, setIssues] = useState<Issue[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -13,6 +16,8 @@ export const CommunityIssuesPage: React.FC = () => {
   const [sortBy, setSortBy] = useState<'newest' | 'upvotes' | 'priority'>('newest');
   const [activeTab, setActiveTab] = useState<'nearby_feed' | 'my_grievances'>('nearby_feed');
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [hotspots, setHotspots] = useState<HotspotCluster[]>([]);
+  const [showHotspotMap, setShowHotspotMap] = useState<boolean>(false);
 
   const navigate = useNavigate();
 
@@ -30,6 +35,11 @@ export const CommunityIssuesPage: React.FC = () => {
         if (u.feedRadiusKm) {
           setFeedRadius(u.feedRadiusKm);
         }
+        apiService.getHotspots({ windowDays: 30 }).then((hs) => {
+          if (hs.success) {
+            setHotspots(hs.clusters);
+          }
+        });
       }
       loadIssues(u?.id);
     });
@@ -122,17 +132,17 @@ export const CommunityIssuesPage: React.FC = () => {
       {/* Header Title */}
       <div className="section-header">
         <h1 className="section-title">
-          Explorer
+          {t('explorer.title')}
         </h1>
         <p className="section-subtitle">
           {activeTab === 'nearby_feed' 
-            ? (feedRadius ? `Showing active complaints within ${feedRadius} km of your permanent address` : 'Showing community complaints near your location')
-            : 'Track and manage your personally submitted civic issues'}
+            ? (feedRadius ? t('explorer.subtitleNearbyRadius', { radius: feedRadius }) : t('explorer.subtitleNearbyDefault'))
+            : t('explorer.subtitleMine')}
         </p>
       </div>
 
       {/* Tabs */}
-      <div style={{ display: 'flex', gap: '15px', marginBottom: '20px', borderBottom: '2px solid #e2e8f0' }}>
+      <div style={{ display: 'flex', gap: '15px', marginBottom: '20px', borderBottom: '2px solid #e2e8f0', flexWrap: 'wrap' }}>
         <button
           onClick={() => setActiveTab('nearby_feed')}
           style={{
@@ -147,7 +157,7 @@ export const CommunityIssuesPage: React.FC = () => {
             marginBottom: '-2px'
           }}
         >
-          📍 Nearby Community Feed
+          {t('explorer.tabNearby')}
         </button>
         <button
           onClick={() => setActiveTab('my_grievances')}
@@ -163,7 +173,7 @@ export const CommunityIssuesPage: React.FC = () => {
             marginBottom: '-2px'
           }}
         >
-          👤 My Grievances
+          {t('explorer.tabMine')}
         </button>
       </div>
 
@@ -171,10 +181,10 @@ export const CommunityIssuesPage: React.FC = () => {
       <div className="filter-toolbar">
         {/* Search Input */}
         <div className="filter-search">
-          <span style={{ fontSize: '0.875rem', color: 'var(--color-slate-400)' }}>Search:</span>
+          <span style={{ fontSize: '0.875rem', color: 'var(--color-slate-400)' }}>{t('common.searchLabel')}</span>
           <input
             type="text"
-            placeholder="Search by keyword, address, or issue..."
+            placeholder={t('explorer.searchPlaceholder')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
@@ -187,9 +197,9 @@ export const CommunityIssuesPage: React.FC = () => {
             onChange={(e) => setSelectedCategory(e.target.value)}
             className="form-select"
           >
-            <option value="All">All Categories</option>
+            <option value="All">{t('explorer.allCategories')}</option>
             {categoriesList.filter(c => c !== 'All').map(cat => (
-              <option key={cat} value={cat}>{cat}</option>
+              <option key={cat} value={cat}>{tCategory(cat)}</option>
             ))}
           </select>
         </div>
@@ -201,11 +211,11 @@ export const CommunityIssuesPage: React.FC = () => {
             onChange={(e) => setSelectedStatus(e.target.value)}
             className="form-select"
           >
-            <option value="All">All Statuses</option>
-            <option value="Reported">Reported</option>
-            <option value="In Progress">In Progress</option>
-            <option value="Resolved">Resolved</option>
-            <option value="Rejected">Rejected</option>
+            <option value="All">{t('explorer.allStatuses')}</option>
+            <option value="Reported">{tStatus('Reported')}</option>
+            <option value="In Progress">{tStatus('In Progress')}</option>
+            <option value="Resolved">{tStatus('Resolved')}</option>
+            <option value="Rejected">{tStatus('Rejected')}</option>
           </select>
         </div>
 
@@ -216,26 +226,56 @@ export const CommunityIssuesPage: React.FC = () => {
             onChange={(e) => setSortBy(e.target.value as any)}
             className="form-select"
           >
-            <option value="newest">Sort: Newest First</option>
-            <option value="upvotes">Sort: Most Upvoted</option>
-            <option value="priority">Sort: Highest Priority</option>
+            <option value="newest">{t('explorer.sortNewest')}</option>
+            <option value="upvotes">{t('explorer.sortUpvotes')}</option>
+            <option value="priority">{t('explorer.sortPriority')}</option>
           </select>
         </div>
+
+        {currentUserId && (
+          <button
+            type="button"
+            onClick={() => setShowHotspotMap((v) => !v)}
+            className="btn-secondary"
+            style={{ padding: '0.55rem 0.9rem', fontSize: '0.8rem', whiteSpace: 'nowrap' }}
+          >
+            {t('hotspots.mapToggleBtn')} ({hotspots.length})
+          </button>
+        )}
       </div>
+
+      {showHotspotMap && (
+        <div style={{ marginBottom: '24px' }}>
+          <div style={{ marginBottom: '8px' }}>
+            <strong style={{ fontSize: '15px', color: 'var(--color-slate-900)' }}>
+              🔥 {t('hotspots.communityTitle')}
+            </strong>
+            <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: 'var(--color-slate-600)' }}>
+              {t('hotspots.communityDesc')}
+            </p>
+          </div>
+          <MapView
+            issues={filteredIssues}
+            hotspots={hotspots}
+            showHotspots
+            onSelectIssue={(issue) => navigate(`/issues/${issue.id}`)}
+          />
+        </div>
+      )}
 
       {/* Grid of Issues */}
       {loading ? (
         <div className="text-center mt-4">
           <span className="spinner spinner-dark" />
-          <p className="mt-4" style={{ color: 'var(--color-slate-500)' }}>Loading your grievances...</p>
+          <p className="mt-4" style={{ color: 'var(--color-slate-500)' }}>{t('explorer.loading')}</p>
         </div>
       ) : filteredIssues.length === 0 ? (
         <div className="glass-card text-center mt-4">
-          <h2 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '0.5rem' }}>No grievances found</h2>
+          <h2 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '0.5rem' }}>{t('explorer.emptyTitle')}</h2>
           <p style={{ color: 'var(--color-slate-500)' }}>
             {activeTab === 'nearby_feed' 
-              ? "There are no complaints matching your filters within your feed radius." 
-              : "You haven't reported any issues matching these filters."}
+              ? t('explorer.emptyNearby')
+              : t('explorer.emptyMine')}
           </p>
         </div>
       ) : (

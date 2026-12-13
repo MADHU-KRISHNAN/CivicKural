@@ -16,6 +16,28 @@ Use these details to get a high Trust Score and a realistic ML-calculated SLA fo
 
 ---
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 ## Step 1: The Citizen (Reporting the Grievance)
 
 1. Open the frontend application in your browser (usually `http://localhost:5173`).

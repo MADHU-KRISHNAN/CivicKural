@@ -18,6 +18,7 @@ const errorHandler = require('./middleware/error');
 const authRoutes = require('./routes/auth');
 const reportRoutes = require('./routes/reports');
 const staffRoutes = require('./routes/staff');
+const notificationRoutes = require('./routes/notifications');
 
 // Import SLA Escalation Cron
 const EscalationCronService = require('./services/escalationCron');
@@ -30,12 +31,6 @@ const logsDir = path.join(__dirname, '../logs');
 if (!fs.existsSync(logsDir)) {
   fs.mkdirSync(logsDir, { recursive: true });
 }
-
-// Connect to MongoDB
-connectDB();
-
-// Start SLA Escalation Cron (runs every 5 minutes)
-EscalationCronService.start();
 
 // Security middleware
 app.use(helmet({
@@ -113,6 +108,7 @@ app.get('/health', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/staff', staffRoutes);
+app.use('/api/notifications', notificationRoutes);
 
 // 404 handler
 app.all('*', (req, res) => {
@@ -127,8 +123,17 @@ app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
 
-const server = app.listen(PORT, () => {
-  logger.info(`
+let server;
+
+const startServer = async () => {
+  // Connect to MongoDB
+  await connectDB();
+
+  // Start SLA Escalation Cron (runs every 5 minutes)
+  EscalationCronService.start();
+
+  server = app.listen(PORT, () => {
+    logger.info(`
 🚀 CivicKural AI Governance Backend Server Started!
 📍 Environment: ${process.env.NODE_ENV}
 🔗 Port: ${PORT}
@@ -136,16 +141,23 @@ const server = app.listen(PORT, () => {
 🛡️  Security: Enabled
 📁 Uploads: /api/uploads
 ⚡ Health Check: /health
-  `);
-});
+    `);
+  });
+};
+
+startServer();
 
 // Handle unhandled promise rejections
 process.on('unhandledRejection', (err, promise) => {
   logger.error(`Unhandled Rejection: ${err.message}`);
   // Close server & exit process
-  server.close(() => {
+  if (server) {
+    server.close(() => {
+      process.exit(1);
+    });
+  } else {
     process.exit(1);
-  });
+  }
 });
 
 // Handle uncaught exceptions

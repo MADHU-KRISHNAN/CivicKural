@@ -20,9 +20,9 @@ class AiCategorizationService {
   }
 
   /**
-   * Calculates composite Trust Score (0.0 - 100.0%) across 4 pillars:
-   * 1. EXIF Metadata (30 pts max)
-   * 2. Geolocation Verification (25 pts max)
+   * Calculates composite Trust Score (0.0 - 100.0%) across 4 pillars (total 100 pts max):
+   * 1. EXIF Metadata Integrity (30 pts max)
+   * 2. Geolocation & Spatial Consistency (25 pts max)
    * 3. User Account Reputation (25 pts max)
    * 4. Multimodal & Content Consistency (20 pts max)
    */
@@ -43,55 +43,87 @@ class AiCategorizationService {
   }) {
     let exifScore = 0;
     let geoScore = 0;
+    let reputationScore = 0;
     let consistencyScore = 0;
 
-    // --- Pillar 1: Image EXIF Metadata Verification (40 Points Max) ---
+    // --- Pillar 1: Image EXIF Metadata Integrity (30 Points Max) ---
     if (hasExifData) {
-      exifScore += 20; // Camera metadata present
-    }
-
-    if (exifTimestamp) {
-      const timeDiffMinutes = Math.abs(new Date(submissionTimestamp) - new Date(exifTimestamp)) / (1000 * 60);
-      if (timeDiffMinutes <= 15) {
-        exifScore += 20;
-      } else if (timeDiffMinutes <= 120) {
-        exifScore += 15;
+      exifScore += 15; // Real camera metadata present
+      if (exifTimestamp) {
+        const subDate = new Date(submissionTimestamp);
+        const exifDate = new Date(exifTimestamp);
+        if (!Number.isNaN(subDate.getTime()) && !Number.isNaN(exifDate.getTime())) {
+          const timeDiffMinutes = Math.abs(subDate - exifDate) / (1000 * 60);
+          if (timeDiffMinutes <= 15) {
+            exifScore += 15;
+          } else if (timeDiffMinutes <= 120) {
+            exifScore += 10;
+          } else if (timeDiffMinutes <= 1440) {
+            exifScore += 5;
+          }
+        }
+      } else {
+        exifScore += 5; // EXIF present but timestamp tag missing
       }
-    } else if (hasExifData) {
-      exifScore += 15; // Default fallback when EXIF exists but timestamp missing
     }
 
-    // --- Pillar 2: Geolocation & Spatial Verification (35 Points Max) ---
-    if (exifLat !== null && exifLng !== null && deviceLat !== 0 && deviceLng !== 0) {
-      const distance = this.calculateHaversineDistance(deviceLat, deviceLng, exifLat, exifLng);
-      if (distance <= 50) {
-        geoScore += 20;
-      } else if (distance <= 500) {
+    // --- Pillar 2: Geolocation & Spatial Consistency (25 Points Max) ---
+    const hasDeviceCoords =
+      Number.isFinite(deviceLat) &&
+      Number.isFinite(deviceLng) &&
+      (deviceLat !== 0 || deviceLng !== 0) &&
+      deviceLat >= -90 &&
+      deviceLat <= 90 &&
+      deviceLng >= -180 &&
+      deviceLng <= 180;
+
+    let exifGeoDistanceMeters = null;
+    if (exifLat !== null && exifLng !== null && hasDeviceCoords) {
+      exifGeoDistanceMeters = this.calculateHaversineDistance(deviceLat, deviceLng, exifLat, exifLng);
+      if (exifGeoDistanceMeters <= 50) {
+        geoScore += 15;
+      } else if (exifGeoDistanceMeters <= 500) {
         geoScore += 10;
       }
-    } else if (deviceLat !== 0 && deviceLng !== 0) {
-      geoScore += 15; // Baseline spatial tag present
+    } else if (hasDeviceCoords) {
+      geoScore += 10; // Baseline device GPS tag present
     }
 
-    // Municipal boundary verification (lat 8-37, lng 68-97)
-    if (deviceLat >= 8.0 && deviceLat <= 37.0 && deviceLng >= 68.0 && deviceLng <= 97.0) {
-      geoScore += 15;
+    if (hasDeviceCoords) {
+      geoScore += 10; // Valid global geographic coordinates
     }
 
-    // --- Pillar 3: Multimodal & Content Consistency (25 Points Max) ---
+    // --- Pillar 3: Citizen Account Reputation (25 Points Max) ---
+    if (isAuthenticated) {
+      reputationScore += 10;
+    }
+    if (userSubmissionCount === 0) {
+      reputationScore += 10; // Neutral newcomer reputation
+    } else if (userResolutionRatio >= 0.8) {
+      reputationScore += 15;
+    } else if (userResolutionRatio >= 0.5) {
+      reputationScore += 10;
+    } else {
+      reputationScore += 5;
+    }
+
+    // --- Pillar 4: Multimodal & Content Consistency (20 Points Max) ---
     if (hasVoiceNote) {
-      consistencyScore += 15;
+      consistencyScore += 10;
     }
 
     const textLength = (title.trim() + ' ' + description.trim()).length;
     if (textLength > 50) {
       consistencyScore += 10;
-    } else if (textLength > 20) {
+    } else if (textLength >= 15) {
       consistencyScore += 5;
     }
 
     // --- Final Calculation ---
-    const totalTrustScore = Math.min(100.0, Math.max(0.0, exifScore + geoScore + consistencyScore));
+    const totalTrustScore = Math.min(
+      100.0,
+      Math.max(0.0, exifScore + geoScore + reputationScore + consistencyScore)
+    );
     const trustScoreDecimal = parseFloat((totalTrustScore / 100.0).toFixed(2));
 
     let trustTier = 'STANDARD';
@@ -105,10 +137,11 @@ class AiCategorizationService {
       trustScore: totalTrustScore,
       trustScoreDecimal,
       trustTier,
+      exifGeoDistanceMeters,
       breakdown: {
         exifScore,
         geoScore,
-        reputationScore: 0,
+        reputationScore,
         consistencyScore
       }
     };

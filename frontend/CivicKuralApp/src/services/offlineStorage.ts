@@ -64,6 +64,14 @@ class OfflineStorageService {
     }
   }
 
+  private notifyQueueChange(syncedCount = 0) {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('civickural-offline-update', { detail: { syncedCount } })
+      );
+    }
+  }
+
   // Save report to offline queue
   public async saveOfflineReport(report: Omit<OfflineReport, 'id' | 'createdAt'>): Promise<OfflineReport> {
     const offlineItem: OfflineReport = {
@@ -73,26 +81,30 @@ class OfflineStorageService {
     };
 
     if (this.db) {
-      return new Promise((resolve, reject) => {
+      return new Promise((resolve) => {
         try {
           const tx = this.db!.transaction(STORE_NAME, 'readwrite');
           const store = tx.objectStore(STORE_NAME);
           store.put(offlineItem);
           tx.oncomplete = () => {
             this.backupToLocalStorage(offlineItem);
+            this.notifyQueueChange();
             resolve(offlineItem);
           };
           tx.onerror = () => {
             this.backupToLocalStorage(offlineItem);
+            this.notifyQueueChange();
             resolve(offlineItem);
           };
         } catch {
           this.backupToLocalStorage(offlineItem);
+          this.notifyQueueChange();
           resolve(offlineItem);
         }
       });
     } else {
       this.backupToLocalStorage(offlineItem);
+      this.notifyQueueChange();
       return offlineItem;
     }
   }
@@ -185,6 +197,9 @@ class OfflineStorageService {
 
       if (synced > 0) {
         console.log(`✅ Successfully synced ${synced} offline report(s).`);
+        this.notifyQueueChange(synced);
+      } else {
+        this.notifyQueueChange(0);
       }
     } finally {
       this.isSyncing = false;
